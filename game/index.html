@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(1200px 700px at 30% -10%, #2a3350 0%, #141927 45%, #0a0d16 100%);
+    color: #e8e2d0; font-family: Georgia, 'Times New Roman', serif;
+    overflow: hidden; user-select: none;
+  }
+  #app { width: 1280px; height: 720px; margin: 0 auto; position: relative;
+    padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 8px; }
+  header { display: flex; align-items: baseline; gap: 16px; }
+  h1 { font-size: 24px; letter-spacing: 2px; color: #f4d98c; text-shadow: 0 0 18px rgba(244,180,60,.45); white-space: nowrap; }
+  h1 .sub { font-size: 14px; color: #9fb4d8; letter-spacing: 3px; }
+  #seedline { font-family: 'Courier New', monospace; font-size: 14px; color: #a8c8a0; white-space: nowrap; }
+  #phasebanner { margin-left: auto; font-size: 15px; font-weight: bold; letter-spacing: 1px;
+    color: #ffd98a; background: rgba(120,70,10,.35); border: 1px solid #a87c2a;
+    border-radius: 6px; padding: 4px 12px; white-space: nowrap; }
+  #phasebanner.return { color: #cfe8ff; background: rgba(30,70,130,.45); border-color: #5b8fc9; }
+  main { display: flex; gap: 10px; flex: 1; min-height: 0; }
+  #mapwrap { position: relative; border: 2px solid #4a5a7d; border-radius: 10px;
+    box-shadow: 0 0 0 3px #0d1120, 0 10px 34px rgba(0,0,0,.65), inset 0 0 60px rgba(0,0,0,.5);
+    background: #101623; overflow: hidden; }
+  canvas { display: block; }
+  #regiontag { position: absolute; left: 10px; top: 8px; font-family: 'Courier New', monospace;
+    font-size: 15px; font-weight: bold; color: #ffe9b0; background: rgba(8,10,18,.78);
+    border: 1px solid #6b7fa8; border-radius: 6px; padding: 3px 10px; pointer-events: none; }
+  #legend { position: absolute; left: 10px; bottom: 8px; font-family: 'Courier New', monospace;
+    font-size: 12.5px; color: #d8e2f4; background: rgba(8,10,18,.80); border: 1px solid #54679a;
+    border-radius: 6px; padding: 3px 10px; pointer-events: none; }
+  aside { width: 392px; display: flex; flex-direction: column; gap: 5px; min-height: 0; overflow: hidden; }
+  .panel { background: linear-gradient(180deg, rgba(38,46,72,.92), rgba(20,26,44,.94));
+    border: 1px solid #54679a; border-radius: 10px; padding: 5px 11px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .panel h2 { font-size: 11px; letter-spacing: 3px; color: #9fb4d8; margin-bottom: 2px; }
+  #questtext { font-size: 16.5px; line-height: 1.25; color: #ffe9b0; font-weight: bold; }
+  #cluetext { font-size: 12.5px; line-height: 1.25; color: #cfe3c2; font-style: italic; margin-top: 3px; }
+  #tracker { font-family: 'Courier New', monospace; font-size: 12px; color: #ffd98a; margin-top: 2px; }
+  #vitals { display: flex; gap: 14px; font-family: 'Courier New', monospace; font-size: 14.5px; font-weight: bold; }
+  .bar { height: 7px; background: #0c0f18; border: 1px solid #46587e; border-radius: 5px; overflow: hidden; margin-top: 3px; }
+  .bar i { display: block; height: 100%; transition: width .15s; }
+  #hpfill { background: linear-gradient(90deg, #c93a3a, #f0764a); }
+  #stfill { background: linear-gradient(90deg, #2e9e6b, #7fd08a); }
+  #gearlist { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 12.5px; }
+  .gear { font-family: 'Courier New', monospace; color: #5d6b8c; white-space: nowrap; }
+  .gear.have { color: #ffe9b0; text-shadow: 0 0 8px rgba(255,200,80,.5); }
+  .gear small { display: block; font-family: Georgia, serif; font-size: 10px; line-height:1.15; color: #93a5c9; }
+  .gear.have small { color: #b9c9a8; }
+  #encounter { border-color: #a86a3a; background: linear-gradient(180deg, rgba(74,44,26,.94), rgba(40,26,20,.95)); }
+  #encounter h2 { color: #f0b27a; }
+  #intenttext { font-size: 14px; line-height: 1.25; color: #ffd9ae; min-height: 35px; }
+  #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+  .choice { font-family: Georgia, serif; font-size: 12.5px; text-align: left; cursor: pointer;
+    color: #f2e7cf; background: rgba(20,16,12,.65); border: 1px solid #8a6238; border-radius: 7px; padding: 3px 8px; }
+  .choice:hover { background: rgba(110,66,26,.75); border-color: #e0a458; }
+  .choice b { color: #ffc46b; font-family: 'Courier New', monospace; }
+  .choice small { display: block; color: #c9b294; font-size: 10.5px; line-height:1.15; }
+  #minimap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .cell { font-family: 'Courier New', monospace; font-size: 10.5px; text-align: center; padding: 2px;
+    border: 1px solid #3c4c72; border-radius: 6px; color: #7186ad; background: rgba(10,14,24,.6); line-height: 1.25; }
+  .cell.seen { color: #c8d6f2; border-color: #5d74a8; }
+  .cell.here { color: #1a1408; background: #f4d98c; border-color: #ffe9b0; font-weight: bold;
+    box-shadow: 0 0 14px rgba(244,200,90,.65); }
+  .cell.goal { border-color: #d8a03c; color: #ffd98a; }
+  .cell.here.goal { color: #1a1408; }
+  footer { display: flex; gap: 10px; align-items: stretch; }
+  #log { flex: 1; height: 80px; overflow: hidden; font-family: 'Courier New', monospace;
+    font-size: 13.5px; line-height: 1.32; color: #cfe0c8; }
+  #log .bad { color: #ff9d8a; } #log .good { color: #ffe9b0; } #log .sys { color: #9fc4e8; }
+  #help { width: 392px; font-size: 12.5px; line-height: 1.4; color: #b9c6e2; }
+  #help b { color: #ffe9b0; font-family: 'Courier New', monospace; }
+  #overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5,7,13,.72); z-index: 5; }
+  #overlay.show { display: flex; }
+  #card { width: 640px; text-align: center; padding: 30px 44px 24px; border-radius: 16px;
+    background: linear-gradient(180deg, #232d4c, #121830); border: 2px solid #d8a03c;
+    box-shadow: 0 0 60px rgba(216,160,60,.35), 0 24px 60px rgba(0,0,0,.7); }
+  #card h2 { font-size: 40px; letter-spacing: 2px; color: #f4d98c; margin-bottom: 6px; }
+  #card .story { font-size: 18px; line-height: 1.45; color: #e8e2d0; margin-bottom: 14px; }
+  #stats { font-family: 'Courier New', monospace; font-size: 16px; line-height: 1.6; color: #bfe3b0;
+    background: rgba(0,0,0,.35); border: 1px solid #46587e; border-radius: 10px; padding: 10px; margin-bottom: 16px; }
+  #again { font-family: Georgia, serif; font-size: 18px; font-weight: bold; cursor: pointer;
+    color: #1a1408; background: linear-gradient(180deg, #ffe9b0, #e8b84a); border: 0;
+    border-radius: 9px; padding: 10px 30px; box-shadow: 0 6px 20px rgba(232,184,74,.4); }
+  .credits { font-size: 12px; color: #7d8fb5; margin-top: 12px; font-style: italic; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS <span class="sub">· THE ASCII ROGUELIKE ·</span></h1>
+    <div id="seedline">seed —</div>
+    <div id="phasebanner">▲ ASCENT — find the way up</div>
+  </header>
+  <main>
+    <div id="mapwrap">
+      <canvas id="map" width="820" height="520"></canvas>
+      <div id="regiontag">Region 1/9</div>
+      <div id="legend">@ you · ♣▲ cover · ~ lava · ^ cliff · ≋ blizzard · ↔↕ passage · ⌂ home · % ration ! potion $ gold</div>
+    </div>
+    <aside>
+      <section class="panel" id="questpanel">
+        <h2>◆ THE QUEST (ONE PER SEED)</h2>
+        <div id="questtext">…</div>
+        <div id="cluetext">…</div>
+        <div id="tracker"></div>
+      </section>
+      <section class="panel">
+        <div id="vitals"><span id="hptext">@ HP 24/24</span><span id="sttext">STA 10</span><span id="packtext">%×2 !×1 $0</span></div>
+        <div class="bar"><i id="hpfill" style="width:100%"></i></div>
+        <div class="bar"><i id="stfill" style="width:100%"></i></div>
+      </section>
+      <section class="panel">
+        <h2>⚒ GEAR — IT OPENS THE WAY</h2>
+        <div id="gearlist"></div>
+      </section>
+      <section class="panel" id="encounter">
+        <h2>⚔ ORDINARY ENCOUNTER — CHOOSE</h2>
+        <div id="intenttext">The pass is quiet. Move with WASD / arrows, or click a tile.</div>
+        <div id="choices">
+          <button class="choice" data-act="strike"><b>[1] Heavy strike</b><small>2 stamina · big damage + knockback into hazards</small></button>
+          <button class="choice" data-act="brace"><b>[2] Brace</b><small>halve next hit · counter adjacent foe · +stamina</small></button>
+          <button class="choice" data-act="lure"><b>[3] Throw a stone</b><small>lure beasts to the noise · break a charge line</small></button>
+          <button class="choice" data-act="eat"><b>[4] Eat / drink</b><small>ration heals over time · potion heals now</small></button>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>▲ NINE REGIONS OF THE PASS</h2>
+        <div id="minimap"></div>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <section class="panel" id="log"></section>
+    <section class="panel" id="help">
+      <b>WASD/←↑↓→</b> move &amp; bump-attack · <b>click</b> step toward tile<br>
+      <b>1</b> strike <b>2</b> brace <b>3</b> stone <b>4</b> eat · <b>.</b> wait · <b>R</b> new seed<br>
+      Red tiles = enemy intent next turn. Step out of the line, brace, or strike first.
+      <div class="credits">Original ASCII art &amp; code — no external assets. Death ends the run.</div>
+    </section>
+  </footer>
+  <div id="overlay"><div id="card">
+    <h2 id="endtitle">THE MOUNTAIN KEEPS YOU</h2>
+    <div class="story" id="endstory"></div>
+    <div id="stats"></div>
+    <button id="again">Climb again (R) — new seed, new quest</button>
+    <div class="credits">When the Mountain Calls · original ASCII roguelike · art &amp; code made for this entry, no external assets</div>
+  </div></div>
+</div>
+<script>
+'use strict';
+/* When the Mountain Calls — an original ASCII roguelike.
+   One @ adventurer crosses nine seeded regions of a mountain pass.
+   Each seed sets one quest (relic / curse / beast), a true clue,
+   gear that gates the danger, and a pass that changes behind you. */
+
+// ---------- seeded random ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const params = new URLSearchParams(location.search);
+const SHOT = params.get('shot') || '';
+let SEED = parseInt(params.get('seed') || '', 10);
+if (!Number.isFinite(SEED)) SEED = 1000 + Math.floor(Math.random() * 9000);
+
+// ---------- world data ----------
+const W = 41, H = 26, TILE = 20;
+const REGIONS = [
+  null,
+  { id:1, name:'Trailhead Pines', gx:0, gy:2, theme:'pine',  tint:'#16241c' },
+  { id:2, name:'Stone Steps',     gx:1, gy:2, theme:'stone', tint:'#1c1f2a' },
+  { id:3, name:'Wind Hollow',     gx:2, gy:2, theme:'wind',  tint:'#1a2432' },
+  { id:4, name:'Ember Ford',      gx:0, gy:1, theme:'ember', tint:'#2a1a16' },
+  { id:5, name:'The Saddle',      gx:1, gy:1, theme:'saddle',tint:'#20242e' },
+  { id:6, name:'Frost Shelf',     gx:2, gy:1, theme:'frost', tint:'#182636' },
+  { id:7, name:'Bell Shrine',     gx:0, gy:0, theme:'shrine',tint:'#241e30' },
+  { id:8, name:'Howling Ledge',   gx:1, gy:0, theme:'ledge', tint:'#1c2233' },
+  { id:9, name:'Summit Vault',    gx:2, gy:0, theme:'summit',tint:'#2a2130' },
+];
+const GEAR = {
+  rope:    { glyph:'§', name:'Rope & pitons', opens:'climbs cliff walls ^' },
+  boots:   { glyph:'♨', name:'Ember boots',   opens:'cross lava ~ unburned' },
+  lantern: { glyph:'☼', name:'Sun lantern',   opens:'lights the dark shrine' },
+  cloak:   { glyph:'❄', name:'Frost cloak',   opens:'walks the blizzard wall' },
+};
+const QUESTS = {
+  relic: { title:'Recover the Sun Relic Ω', verb:'Take the relic from the Summit Vault, then get home.',
+           clue:'True clue: “Gold sleeps where the ninth bell cannot ring — north-east, past the blizzard wall.”' },
+  curse: { title:'Break the Bell Curse †', verb:'Ring down the curse at the summit shrine, then get home.',
+           clue:'True clue: “The curse knots itself at the highest shrine — north-east, where the wind stops.”' },
+  beast: { title:'Drive out the Beast B', verb:'Face the beast in the Summit Vault, then get home.',
+           clue:'True clue: “Tracks the size of shields climb north-east — the beast dens above the blizzard.”' },
+};
+const FOES = {
+  wolf:   { glyph:'w', name:'pass wolf',   hp:6,  dmg:2, color:'#c9d4e8', kind:'lunge' },
+  goat:   { glyph:'g', name:'cliff goat',  hp:8,  dmg:2, color:'#e8d9b0', kind:'charge' },
+  wraith: { glyph:'W', name:'bell wraith', hp:7,  dmg:2, color:'#b8a8e8', kind:'drain' },
+  bandit: { glyph:'b', name:'toll bandit', hp:9,  dmg:2, color:'#e8a87a', kind:'shoot' },
+  beast:  { glyph:'B', name:'THE BEAST',   hp:24, dmg:4, color:'#ff7a5c', kind:'lunge' },
+};
+// ---------- state ----------
+let S = null;
+function newRun(seed) {
+  const questKind = ['relic','curse','beast'][Math.abs(seed) % 3];
+  S = {
+    seed, questKind, phase: 'ascent', turn: 0, over: false, won: false,
+    region: 1, px: 3, py: 13, hp: 30, maxhp: 30, sta: 10, maxsta: 10,
+    rations: 3, potions: 2, gold: 0, kills: 0, braced: false, fed: 0,
+    gear: { rope:false, boots:false, lantern:false, cloak:false },
+    visited: new Set([1]), regions: {}, log: [], shake: 0, flash: null,
+    objectiveDone: false, startedAt: Date.now(),
+  };
+  for (let id = 1; id <= 9; id++) S.regions[id] = genRegion(id);
+  say('The mountain called. You answered with a pack, a knife, and one quest.', 'sys');
+  say('Quest: ' + QUESTS[questKind].title + ' — ' + QUESTS[questKind].verb, 'good');
+  say('Gear gates the danger: find it before the pass demands it.', '');
+  refreshIntents();
+}
+function say(msg, cls) { S.log.push({ msg, cls: cls || '' }); if (S.log.length > 40) S.log.shift(); }
+
+// ---------- region generation (seeded) ----------
+function neighbours(id) {
+  const r = REGIONS[id], out = {};
+  for (let i = 1; i <= 9; i++) {
+    const o = REGIONS[i];
+    if (o.gx === r.gx && o.gy === r.gy - 1) out.N = i;
+    if (o.gx === r.gx && o.gy === r.gy + 1) out.S = i;
+    if (o.gx === r.gx + 1 && o.gy === r.gy) out.E = i;
+    if (o.gx === r.gx - 1 && o.gy === r.gy) out.W = i;
+  }
+  return out;
+}
+function genRegion(id) {
+  const rng = mulberry32(S.seed * 7919 + id * 104729);
+  const theme = REGIONS[id].theme;
+  const grid = [];
+  for (let y = 0; y < H; y++) { grid.push([]); for (let x = 0; x < W; x++) {
+    let t = '.';
+    if (x === 0 || y === 0 || x === W - 1 || y === H - 1) t = '#';
+    else {
+      const r = rng();
+      if (theme === 'pine' && r < 0.13) t = '♣';
+      else if (r < 0.065) t = '▲';
+      else if (r < 0.115) t = '♣';
+      else if (r < 0.145) t = ',';
+      else if (r < 0.155) t = '✦';
+      else if (theme === 'frost' && r < 0.20) t = '*';
+      else if (theme === 'ember' && r < 0.17) t = ',';
+      else if (theme === 'shrine' && r < 0.17) t = '♪';
+      else if (theme === 'summit' && r < 0.17) t = '✦';
+      else if (theme === 'wind' && r < 0.17) t = '≈';
+    }
+    grid[y].push(t);
+  } }
+  // carve L corridors between exit points so every region is traversable
+  const exits = {};
+  const nb = neighbours(id);
+  const mid = { N:[20,0], S:[20,H-1], W:[0,13], E:[W-1,13] };
+  for (const d of ['N','S','E','W']) if (nb[d]) {
+    const [ex, ey] = mid[d]; exits[d] = { x: ex, y: ey, to: nb[d] };
+    grid[ey][ex] = d === 'N' || d === 'S' ? '↕' : '↔';
+    carve(grid, 20, 13, ex === 0 ? 1 : ex === W - 1 ? W - 2 : ex, ey === 0 ? 1 : ey === H - 1 ? H - 2 : ey);
+  }
+  carve(grid, 2, 13, 20, 13); carve(grid, 20, 13, 38, 13);
+  // themed gates & features: gear opens the way, pushing through costs blood
+  const items = [], foes = [];
+  if (id === 1) { grid[13][1] = '⌂'; }                       // home gate
+  if (id === 2) items.push({ x: 8, y: 6, kind: 'gear', gear: 'rope' });
+  if (id === 3) items.push({ x: 32, y: 6, kind: 'gear', gear: 'boots' });
+  if (id === 5) items.push({ x: 20, y: 5, kind: 'gear', gear: 'lantern' });
+  if (id === 7) items.push({ x: 8, y: 6, kind: 'gear', gear: 'cloak' });
+  if (id === 4 || id === 5) {                                 // lava river, boots or burn
+    const lx = id === 4 ? 26 : 30;
+    for (let y = 2; y < H - 2; y++) if (y !== 13) grid[y][lx] = '~';
+    grid[13][lx] = '~';
+  }
+  if (id === 6 || id === 8) {                                 // cliff wall, rope climbs ^
+    const cx = id === 6 ? 14 : 26;
+    for (let y = 2; y < H - 2; y++) grid[y][cx] = '^';
+    grid[13][cx] = '^';
+  }
+  if (id === 9) {                                             // blizzard wall before the vault
+    for (let y = 2; y < H - 2; y++) grid[y][24] = '≋';
+    grid[13][24] = '≋';
+    if (S.questKind === 'relic') items.push({ x: 35, y: 13, kind: 'relic' });
+    if (S.questKind === 'curse') items.push({ x: 35, y: 13, kind: 'shrine' });
+    if (S.questKind === 'beast') foes.push(mkFoe('beast', 35, 13));
+  }
+  // gear and quest tiles are always reachable: clear and carve to them
+  for (const it of items) { grid[it.y][it.x] = '.'; carve(grid, 20, 13, it.x, it.y); grid[it.y][it.x] = '.'; }
+  // supplies
+  const nSup = 2 + Math.floor(rng() * 2);
+  for (let i = 0; i < nSup; i++) {
+    const p = freeTile(grid, rng, items, foes);
+    if (p) items.push({ x: p[0], y: p[1], kind: ['ration','potion','gold'][Math.floor(rng() * 3)] });
+  }
+  // ordinary encounters, scaled by height
+  const pool = id <= 2 ? ['wolf','goat'] : id <= 5 ? ['wolf','goat','bandit'] :
+               id <= 7 ? ['wolf','wraith','bandit'] : ['wraith','goat','bandit','wolf'];
+  const nFoe = id === 1 ? 1 : 2 + Math.floor(rng() * 2);
+  for (let i = 0; i < nFoe; i++) {
+    const p = freeTile(grid, rng, items, foes);
+    if (p) foes.push(mkFoe(pool[Math.floor(rng() * pool.length)], p[0], p[1]));
+  }
+  return { id, grid, exits, items, foes, changed: false };
+}
+function carve(grid, x0, y0, x1, y1) {
+  // corridors never punch through gear gates (~ lava, ^ cliff, ≋ blizzard)
+  const keep = t => t === '↕' || t === '↔' || t === '~' || t === '^' || t === '≋';
+  let x = x0, y = y0;
+  while (x !== x1) { if (!keep(grid[y][x])) grid[y][x] = '.'; x += Math.sign(x1 - x); }
+  while (y !== y1) { if (!keep(grid[y][x])) grid[y][x] = '.'; y += Math.sign(y1 - y); }
+  if (grid[y][x] === '#' || grid[y][x] === '♣' || grid[y][x] === '▲') grid[y][x] = '.';
+}
+function freeTile(grid, rng, items, foes) {
+  for (let tries = 0; tries < 80; tries++) {
+    const x = 2 + Math.floor(rng() * (W - 4)), y = 2 + Math.floor(rng() * (H - 4));
+    if (grid[y][x] !== '.' && grid[y][x] !== ',') continue;
+    if (Math.abs(x - 20) + Math.abs(y - 13) < 4) continue;
+    if (items.some(i => i.x === x && i.y === y) || foes.some(f => f.x === x && f.y === y)) continue;
+    return [x, y];
+  }
+  return null;
+}
+function mkFoe(kind, x, y) {
+  const b = FOES[kind];
+  return { kind, x, y, hp: b.hp, maxhp: b.hp, intent: null, lure: null, alert: false };
+}
+function cur() { return S.regions[S.region]; }
+function tileAt(x, y) { if (x < 0 || y < 0 || x >= W || y >= H) return '#'; return cur().grid[y][x]; }
+function foeAt(x, y) { return cur().foes.find(f => f.x === x && f.y === y && f.hp > 0); }
+
+
+// ---------- intents: the tactical heart ----------
+// Every foe telegraphs its next move. Red tiles are where pain lands.
+// The choice: step out of the line, brace and trade, strike first,
+// or throw a stone and pull the beast off its line.
+function refreshIntents() {
+  for (const f of cur().foes) {
+    if (f.hp <= 0) { f.intent = null; continue; }
+    const dx = S.px - f.x, dy = S.py - f.y, dist = Math.abs(dx) + Math.abs(dy);
+    const kind = FOES[f.kind].kind;
+    f.intent = null;
+    if (f.lure) { f.intent = { type:'lure', tiles:[], text:'chases the stone’s clatter' }; continue; }
+    if (dist > 9) continue;
+    if (kind === 'drain') {
+      f.intent = dist <= 2
+        ? { type:'drain', tiles:[[S.px,S.py]], text:'will drain you if you end adjacent — break away or kill it now' }
+        : { type:'drift', tiles:[], text:'drifts closer, hungry for warmth' };
+    } else if (kind === 'shoot' && (dx === 0 || dy === 0) && dist >= 2 && dist <= 6 && clearLine(f.x,f.y,S.px,S.py)) {
+      f.intent = { type:'shoot', tiles:lineTiles(f.x,f.y,S.px,S.py), text:'has a clear shot down the line — break line of sight behind ♣/▲' };
+    } else if ((kind === 'lunge' || kind === 'charge') && (dx === 0 || dy === 0) && dist >= 2 && dist <= 4) {
+      f.intent = { type:kind, tiles:lineTiles(f.x,f.y,S.px,S.py), text:'will ' + kind + ' straight down the red line — step aside, brace, or strike first' };
+    } else if (dist === 1) {
+      f.intent = { type:'bite', tiles:[[S.px,S.py]], text:'will bite if you stay — trade blows, brace, or slip away' };
+    } else if (dist <= 7) {
+      f.intent = { type:'stalk', tiles:[], text:'stalks toward you' };
+    }
+  }
+}
+function lineTiles(x0,y0,x1,y1){ const t=[]; let x=x0,y=y0; while(x!==x1||y!==y1){x+=Math.sign(x1-x);y+=Math.sign(y1-y);t.push([x,y]);} return t; }
+function clearLine(x0,y0,x1,y1){ return lineTiles(x0,y0,x1,y1).slice(0,-1).every(([x,y])=>{const t=tileAt(x,y);return t!== '♣'&&t!=='▲'&&t!=='#';}); }
+function dangerTiles() {
+  const set = new Set();
+  for (const f of cur().foes) if (f.intent) for (const [x,y] of f.intent.tiles) set.add(x+','+y);
+  return set;
+}
+function nearestThreat() {
+  let best = null, bd = 99;
+  for (const f of cur().foes) {
+    if (f.hp <= 0 || !f.intent) continue;
+    const d = Math.abs(f.x-S.px)+Math.abs(f.y-S.py);
+    if (d < bd) { bd = d; best = f; }
+  }
+  return best;
+}
+
+// ---------- turn engine ----------
+function passable(x, y, forFoe) {
+  const t = tileAt(x, y);
+  if (t === '#' || t === '▲' || t === '♣') return false;
+  if (t === '^') return !forFoe && S.gear.rope;
+  if (forFoe && (t === '~' || t === '≋' || t === '⌂')) return false;
+  return true;
+}
+function tryMove(dx, dy) {
+  if (S.over) return;
+  const nx = S.px + dx, ny = S.py + dy;
+  const foe = foeAt(nx, ny);
+  if (foe) { hitFoe(foe, 4 + Math.floor(Math.random()*3), 'You slash the ' + FOES[foe.kind].name); endTurn(); return; }
+  const t = tileAt(nx, ny);
+  if (t === '^' && !S.gear.rope) { say('A cliff wall ^. Rope & pitons § would climb it — the pass demands gear first.', 'bad'); draw(); return; }
+  if (!passable(nx, ny, false)) { say('Blocked by ' + t + ' — go around, or use the ground as cover.', ''); draw(); return; }
+  S.px = nx; S.py = ny; blip(220 + Math.random() * 40, 0.05, 'triangle');
+  onEnterTile(t);
+  if (!S.over) endTurn();
+}
+function onEnterTile(t) {
+  const R = cur();
+  if (t === '~' && !S.gear.boots) hurt(2, 'Lava ~ burns through your soles. Ember boots ♨ would cross unburned.');
+  if (t === '≋' && !S.gear.cloak) hurt(2, 'The blizzard wall ≋ flays you. A frost cloak ❄ would walk it calmly.');
+  if (t === '^') say('Rope & pitons § bite the cliff ^ — gear opens the way.', 'good');
+  if (t === '✦') say('Lore stone ✦: “' + QUESTS[S.questKind].clue.replace('True clue: ','') + '” The clue is true.', 'sys');
+  if (t === '⌂' && S.phase === 'return') return winRun();
+  if (t === '⌂') say('Home gate ⌂. Not yet — the quest is up the pass, north-east.', 'sys');
+  const idx = R.items.findIndex(i => i.x === S.px && i.y === S.py);
+  if (idx >= 0) pickup(R.items.splice(idx, 1)[0]);
+  for (const d of ['N','S','E','W']) {
+    const e = R.exits[d];
+    if (e && e.x === S.px && e.y === S.py) return travel(d, e.to);
+  }
+}
+function pickup(it) {
+  if (it.kind === 'gear') {
+    S.gear[it.gear] = true; blip(660, 0.18, 'sine'); setTimeout(() => blip(880, 0.2, 'sine'), 90);
+    say('GEAR: ' + GEAR[it.gear].glyph + ' ' + GEAR[it.gear].name + ' — ' + GEAR[it.gear].opens + '.', 'good');
+  } else if (it.kind === 'ration') { S.rations++; say('Picked up a ration %. [4] eats it: heal over time.', 'good'); }
+  else if (it.kind === 'potion') { S.potions++; say('Picked up a potion !. [4] drinks it when hurt: heal now.', 'good'); }
+  else if (it.kind === 'gold') { S.gold += 15; say('Old toll-gold $ +15. The mountain keeps accounts.', 'good'); }
+  else if (it.kind === 'relic') completeObjective('You lift the Sun Relic Ω. It is warm as a held hand.');
+  else if (it.kind === 'shrine') completeObjective('You ring the summit bell backwards. The curse † un-knots and falls silent.');
+}
+function travel(dir, to) {
+  const firstVisit = !S.visited.has(to);
+  S.region = to; S.visited.add(to);
+  if (firstVisit && S.hp < S.maxhp) { S.hp = Math.min(S.maxhp, S.hp + 3); say('New region — you catch your breath (+3 HP).', 'sys'); }
+  if (dir === 'N') { S.px = 20; S.py = H - 2; }
+  if (dir === 'S') { S.px = 20; S.py = 1; }
+  if (dir === 'E') { S.px = 1; S.py = 13; }
+  if (dir === 'W') { S.px = W - 2; S.py = 13; }
+  const R = REGIONS[to];
+  say('Region ' + to + '/9 — ' + R.name + (cur().changed ? ' …changed. Snow, rockfall, new teeth.' : '.'), 'sys');
+  if (to >= 7 && !S.gear.lantern) say('Dark up here. A sun lantern ☼ would widen your light; wraiths love the dim.', 'bad');
+  if (to === 9) say('The vault. ' + QUESTS[S.questKind].verb, 'good');
+}
+function completeObjective(msg) {
+  S.objectiveDone = true; S.phase = 'return';
+  say(msg, 'good');
+  say('THE PASS CHANGES BEHIND YOU — storm, rockfall, hungry things. Get home to ⌂ in Region 1!', 'bad');
+  changePass();
+}
+function changePass() {
+  // The return journey is not the ascent reversed: snow fills the low
+  // regions, rockfalls seal old shortcuts, fresh wolves den in the pines.
+  for (let id = 1; id <= 9; id++) {
+    const R = S.regions[id], rng = mulberry32(S.seed * 31 + id * 977);
+    R.changed = true;
+    for (let i = 0; i < 46; i++) {
+      const x = 1 + Math.floor(rng() * (W - 2)), y = 1 + Math.floor(rng() * (H - 2));
+      if (R.grid[y][x] === '.' || R.grid[y][x] === ',') R.grid[y][x] = '*';
+    }
+    for (let i = 0; i < 7; i++) {
+      const x = 3 + Math.floor(rng() * (W - 6)), y = 3 + Math.floor(rng() * (H - 6));
+      if (R.grid[y][x] === '.' && Math.abs(x-20)+Math.abs(y-13) > 3) R.grid[y][x] = '▲';
+    }
+    if (id <= 6) {
+      const p = freeTile(R.grid, rng, R.items, R.foes);
+      if (p) R.foes.push(mkFoe(id <= 2 ? 'wolf' : 'wraith', p[0], p[1]));
+    }
+  }
+}
+function hitFoe(foe, dmg, verb) {
+  foe.hp -= dmg; foe.alert = true; blip(140, 0.1, 'square');
+  if (foe.kind === 'beast' && foe.hp > 0 && foe.hp <= foe.maxhp / 2 && !foe.enraged) {
+    foe.enraged = true;
+    say('THE BEAST ENRAGES — its lunge hits harder now. Brace, lure, or finish it!', 'bad');
+  } S.flash = { x: foe.x, y: foe.y, txt: '-' + dmg, color: '#ffd98a' };
+  if (foe.hp <= 0) {
+    S.kills++;
+    say(verb + ' for ' + dmg + ' — the ' + FOES[foe.kind].name + ' falls. (' + S.kills + ' slain)', 'good');
+    if (foe.kind === 'beast') completeObjective('The Beast B crashes down the vault steps. The pass exhales.');
+    else if (Math.random() < 0.4) cur().items.push({ x: foe.x, y: foe.y, kind: Math.random() < 0.5 ? 'ration' : 'gold' });
+  } else say(verb + ' for ' + dmg + '. ' + FOES[foe.kind].name + ' HP ' + foe.hp + '/' + foe.maxhp + '.', '');
+}
+function nearCover() {
+  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const t = tileAt(S.px+dx, S.py+dy);
+    if (t === '♣' || t === '▲') return true;
+  }
+  return false;
+}
+let counterArmed = false;
+function hurt(dmg, why) {
+  if (nearCover() && /bolt|lunge|charge/.test(why)) { dmg = Math.ceil(dmg/2); why += ' (cover ♣▲ halves it)'; }
+  if (S.braced) { dmg = Math.ceil(dmg / 2); why += ' (braced: halved)'; }
+  S.hp -= dmg; S.shake = 6; S.flash = { x: S.px, y: S.py, txt: '-' + dmg, color: '#ff9d8a' };
+  say(why + ' HP ' + Math.max(0, S.hp) + '/' + S.maxhp + '.', 'bad');
+  if (counterArmed && S.hp > 0) {
+    counterArmed = false;
+    const adj = cur().foes.find(f => f.hp > 0 && Math.abs(f.x-S.px)+Math.abs(f.y-S.py) === 1);
+    if (adj) hitFoe(adj, 3, 'BRACE-COUNTER on the ' + FOES[adj.kind].name);
+  }
+  if (S.hp <= 0) loseRun();
+}
+function act(kind) {
+  if (S.over) return;
+  if (kind === 'strike') {
+    const t = nearestThreat() || cur().foes.filter(f=>f.hp>0).sort((a,b)=>(Math.abs(a.x-S.px)+Math.abs(a.y-S.py))-(Math.abs(b.x-S.px)+Math.abs(b.y-S.py)))[0];
+    if (!t || Math.abs(t.x-S.px)+Math.abs(t.y-S.py) > 1) { say('Heavy strike needs a foe beside you — move into it to slash, or close the distance.', ''); draw(); return; }
+    if (S.sta < 2) { say('Too winded for a heavy strike (needs 2 stamina). Brace [2] to recover.', 'bad'); draw(); return; }
+    S.sta -= 2; hitFoe(t, 7 + Math.floor(Math.random()*4), 'HEAVY STRIKE on the ' + FOES[t.kind].name);
+    if (t.hp > 0) { // knockback: positioning is a weapon — shove them into lava/snow/cliff
+      const kx = t.x + Math.sign(t.x - S.px), ky = t.y + Math.sign(t.y - S.py);
+      const kt = tileAt(kx, ky);
+      if (!foeAt(kx, ky) && kt !== '#' && kt !== '▲' && kt !== '♣') {
+        t.x = kx; t.y = ky;
+        if (kt === '~') hitFoe(t, 5, 'Shoved into the lava ~, the ' + FOES[t.kind].name + ' burns');
+        else if (kt === '≋') hitFoe(t, 3, 'Shoved into the blizzard ≋, the ' + FOES[t.kind].name + ' freezes');
+        else say('Knockback! The ' + FOES[t.kind].name + ' staggers off its line.', 'sys');
+      }
+    }
+    endTurn();
+  } else if (kind === 'brace') {
+    S.braced = true; counterArmed = true; S.sta = Math.min(S.maxsta, S.sta + 3);
+    say('You brace behind your pack — next hit halved, stamina back. Holding ground is a choice too.', 'sys');
+    endTurn();
+  } else if (kind === 'lure') {
+    if (S.sta < 1) { say('No stamina to throw. Brace [2] first.', 'bad'); draw(); return; }
+    S.sta -= 1;
+    const tx = Math.max(1, Math.min(W-2, S.px + (S.px < 20 ? 6 : -6))), ty = Math.max(1, Math.min(H-2, S.py + (S.py < 13 ? 4 : -4)));
+    let n = 0;
+    for (const f of cur().foes) if (f.hp > 0 && (f.kind === 'wolf' || f.kind === 'goat' || f.kind === 'beast')) { f.lure = { x: tx, y: ty, turns: 3 }; n++; }
+    say('Stone clatters at (' + tx + ',' + ty + ') — ' + n + ' beast(s) turn toward the noise, off your line.', 'sys');
+    endTurn();
+  } else if (kind === 'eat') {
+    if (S.hp <= S.maxhp - 8 && S.potions > 0) { S.potions--; S.hp = Math.min(S.maxhp, S.hp + 9); say('Potion ! — +9 HP now. (' + S.potions + ' left)', 'good'); }
+    else if (S.rations > 0) { S.rations--; S.fed = 6; say('Ration % eaten — healing over the next turns. (' + S.rations + ' left)', 'good'); }
+    else { say('Pack is empty. Foes and caches drop % and ! — keep moving.', 'bad'); draw(); return; }
+    endTurn();
+  } else if (kind === 'wait') { say('You wait, listening to the pass breathe.', ''); endTurn(); }
+}
+function endTurn() {
+  if (S.over) { draw(); return; }
+  S.turn++;
+  if (S.fed > 0) { S.fed--; S.hp = Math.min(S.maxhp, S.hp + 1); }
+  S.sta = Math.min(S.maxsta, S.sta + 1);
+  foePhase();
+  S.braced = false; counterArmed = false;
+  if (S.phase === 'return' && S.turn % 6 === 0 && !S.gear.cloak && S.region >= 4)
+    hurt(1, 'Return storm bites exposed skin. Frost cloak ❄ would shrug it off.');
+  refreshIntents();
+  draw();
+}
+function foePhase() {
+  for (const f of cur().foes) {
+    if (f.hp <= 0 || S.over) continue;
+    const dx = S.px - f.x, dy = S.py - f.y, dist = Math.abs(dx) + Math.abs(dy);
+    const kind = FOES[f.kind].kind, base = FOES[f.kind];
+    if (f.lure) {
+      stepToward(f, f.lure.x, f.lure.y);
+      if (--f.lure.turns <= 0) f.lure = null;
+      continue;
+    }
+    if (dist > 7 && !f.alert) continue;
+    if (kind === 'drain' && dist <= 2) { hurt(base.dmg, 'The bell wraith drains your warmth. Break adjacency next time.'); continue; }
+    if (kind === 'shoot' && (dx === 0 || dy === 0) && dist >= 2 && dist <= 6 && clearLine(f.x,f.y,S.px,S.py)) {
+      hurt(base.dmg, 'A toll bolt whistles down the line. Cover ♣/▲ breaks the shot.'); continue;
+    }
+    if ((kind === 'lunge' || kind === 'charge') && (dx === 0 || dy === 0) && dist >= 2 && dist <= 4) {
+      // it charges down the telegraphed line; if you stepped aside, it overshoots
+      const sx = Math.sign(dx), sy = Math.sign(dy);
+      let steps = dist - 1;
+      while (steps-- > 0 && passable(f.x + sx, f.y + sy, true) && !foeAt(f.x + sx, f.y + sy)) { f.x += sx; f.y += sy; }
+      hurt(base.dmg + (f.enraged ? 2 : 0), 'The ' + base.name + ' ' + kind + 's into you down the red line!');
+      continue;
+    }
+    if (dist === 1) {
+      const pack = f.kind === 'wolf' && cur().foes.some(o => o !== f && o.kind === 'wolf' && o.hp > 0 &&
+        Math.abs(o.x-S.px)+Math.abs(o.y-S.py) <= 2);
+      hurt(base.dmg + (pack ? 1 : 0), 'The ' + base.name + ' bites' + (pack ? ' — pack bonus! Separate them with a stone.' : '.'));
+      continue;
+    }
+    if (dist <= 6) stepToward(f, S.px, S.py);
+  }
+}
+function stepToward(f, tx, ty) {
+  const opts = [[Math.sign(tx-f.x),0],[0,Math.sign(ty-f.y)],[Math.sign(tx-f.x),Math.sign(ty-f.y)]]
+    .filter(([a,b]) => a || b)
+    .sort((a,b) => (Math.abs(tx-(f.x+a[0]))+Math.abs(ty-(f.y+a[1]))) - (Math.abs(tx-(f.x+b[0]))+Math.abs(ty-(f.y+b[1]))));
+  for (const [a,b] of opts) {
+    const nx = f.x + a, ny = f.y + b;
+    if ((nx === S.px && ny === S.py) || foeAt(nx, ny)) continue;
+    if (passable(nx, ny, true)) { f.x = nx; f.y = ny; return; }
+  }
+}
+function winRun() {
+  S.over = true; S.won = true;
+  say('Home gate ⌂. The quest is settled and the mountain lets you go — this time.', 'good');
+  draw();
+}
+function loseRun() {
+  if (S.over) return;
+  S.over = true; S.won = false; S.hp = 0;
+  say('Death ends the run in ' + REGIONS[S.region].name + '.', 'bad');
+}
+
+// ---------- rendering: ASCII with light ----------
+const cv = document.getElementById('map'), ctx = cv.getContext('2d');
+const GLYPH = {
+  '#':['#93a7cf','mountain wall'], '▲':['#aebbd8','rock — cover'], '♣':['#63c977','pine — cover'],
+  '.':['#8fa3c8','trail'], ',':['#8aa86a','moss'], '*':['#cfe4ff','snow'],
+  '~':['#ffd94a','lava — ember boots'], '^':['#d8c28a','cliff — rope climbs'],
+  '≋':['#a8d8ff','blizzard — frost cloak'], '↕':['#ffe9b0','passage'], '↔':['#ffe9b0','passage'],
+  '⌂':['#7fe08a','HOME gate'], '✦':['#c8b8ff','lore stone'], '♪':['#e8c8ff','bell shrine'], '≈':['#8ad8e8','wind stream'],
+};
+function lightRadius() {
+  let r = S.gear.lantern ? 15 : 10;
+  if (S.region >= 7 && !S.gear.lantern) r = 6.5;
+  if (S.phase === 'return') r -= 1.5;
+  return r;
+}
+function draw() {
+  const R = cur(), meta = REGIONS[S.region];
+  const danger = dangerTiles(), lr = lightRadius();
+  ctx.fillStyle = S.phase === 'return' ? '#101a2c' : meta.tint;
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  const shx = S.shake ? (Math.random() - 0.5) * S.shake : 0;
+  if (S.shake) S.shake--;
+  ctx.save(); ctx.translate(shx, 0);
+  ctx.font = 'bold 18px "Courier New", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = R.grid[y][x];
+    const d = Math.hypot(x - S.px, (y - S.py) * 1.15);
+    const lit = Math.max(0.52, Math.min(1, 1.3 - d / lr));
+    const px = x * TILE + TILE / 2, py = y * TILE + TILE / 2 + 1;
+    if (danger.has(x + ',' + y)) {
+      ctx.fillStyle = 'rgba(220,50,40,' + (0.30 + 0.12 * Math.sin(Date.now() / 180)) + ')';
+      ctx.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
+    }
+    if ((x + y) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.028)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    if (t === '~') { ctx.fillStyle = 'rgba(190,60,10,.55)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    if (t === '↕' || t === '↔' || t === '⌂') { ctx.fillStyle = 'rgba(255,215,110,.28)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    if (t === '≋') { ctx.fillStyle = 'rgba(140,200,255,.18)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    const g = GLYPH[t] || GLYPH['.'];
+    ctx.globalAlpha = lit;
+    ctx.fillStyle = g[0];
+    if (t === '#' || t === '▲') { ctx.shadowColor = 'rgba(120,150,220,.5)'; ctx.shadowBlur = 3; }
+    else ctx.shadowBlur = 0;
+    ctx.fillText(t === '.' ? '·' : t, px, py);
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+  // passage labels: where each exit leads
+  ctx.font = 'bold 12px "Courier New", monospace';
+  for (const d of ['N','S','E','W']) {
+    const e = R.exits[d]; if (!e) continue;
+    const lx = Math.max(26, Math.min(cv.width - 26, e.x * TILE + TILE/2));
+    const ly = Math.max(16, Math.min(cv.height - 26, e.y * TILE + TILE/2 + (d === 'N' ? 22 : d === 'S' ? -22 : 0)));
+    ctx.fillStyle = 'rgba(8,10,18,.82)';
+    const label = d + '→' + e.to;
+    ctx.fillRect(lx - 17, ly - 9, 34, 18);
+    ctx.fillStyle = '#ffe9b0'; ctx.fillText(label, lx, ly + 1);
+  }
+  // items
+  const ITEMG = { ration:['%','#7fe08a'], potion:['!','#ff9dd8'], gold:['$','#ffd94a'],
+                  relic:['Ω','#ffe94a'], shrine:['†','#e8c8ff'] };
+  for (const it of R.items) {
+    const px = it.x * TILE + TILE/2, py = it.y * TILE + TILE/2 + 1;
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, 7);
+    ctx.fillStyle = 'rgba(255,215,110,.16)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,215,110,.55)'; ctx.stroke();
+    const g = it.kind === 'gear' ? [GEAR[it.gear].glyph, '#ffe9b0'] : ITEMG[it.kind];
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillStyle = g[1]; ctx.shadowColor = g[1]; ctx.shadowBlur = 9;
+    ctx.fillText(g[0], px, py); ctx.shadowBlur = 0;
+  }
+  // foes with intent arrows
+  for (const f of R.foes) {
+    if (f.hp <= 0) continue;
+    const px = f.x * TILE + TILE/2, py = f.y * TILE + TILE/2 + 1;
+    ctx.beginPath(); ctx.arc(px, py, 11.5, 0, 7);
+    ctx.fillStyle = f.kind === 'beast' ? 'rgba(255,80,50,.30)' : 'rgba(200,60,50,.20)'; ctx.fill();
+    ctx.strokeStyle = f.intent && f.intent.tiles.length ? '#ff6a55' : 'rgba(255,150,130,.45)';
+    ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1;
+    ctx.font = 'bold ' + (f.kind === 'beast' ? 21 : 18) + 'px "Courier New", monospace';
+    ctx.fillStyle = FOES[f.kind].color; ctx.shadowColor = '#ff5a40'; ctx.shadowBlur = 8;
+    ctx.fillText(FOES[f.kind].glyph, px, py); ctx.shadowBlur = 0;
+    // hp pips
+    ctx.fillStyle = '#0c0f18'; ctx.fillRect(px - 10, py - 16, 20, 4);
+    ctx.fillStyle = '#f0764a'; ctx.fillRect(px - 10, py - 16, 20 * Math.max(0, f.hp / f.maxhp), 4);
+  }
+  // intent lines: who is about to hurt you, and from where
+  ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6;
+  for (const f of R.foes) {
+    if (f.hp <= 0 || !f.intent || !f.intent.tiles.length) continue;
+    ctx.strokeStyle = 'rgba(255,90,70,.75)';
+    ctx.beginPath();
+    ctx.moveTo(f.x * TILE + TILE/2, f.y * TILE + TILE/2);
+    ctx.lineTo(ax0(), ay0());
+    ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.lineWidth = 1;
+  function ax0() { return S.px * TILE + TILE/2; }
+  function ay0() { return S.py * TILE + TILE/2; }
+  // the adventurer
+  const ax = S.px * TILE + TILE/2, ay = S.py * TILE + TILE/2 + 1;
+  const glow = ctx.createRadialGradient(ax, ay, 2, ax, ay, 46);
+  glow.addColorStop(0, 'rgba(255,220,130,.55)'); glow.addColorStop(1, 'rgba(255,220,130,0)');
+  ctx.fillStyle = glow; ctx.fillRect(ax - 46, ay - 46, 92, 92);
+  ctx.beginPath(); ctx.arc(ax, ay, 12, 0, 7);
+  ctx.fillStyle = '#f4d98c'; ctx.fill(); ctx.strokeStyle = '#fff3cf'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.font = 'bold 19px "Courier New", monospace'; ctx.fillStyle = '#1a1408';
+  ctx.fillText('@', ax, ay);
+  if (S.flash) {
+    ctx.font = 'bold 17px "Courier New", monospace'; ctx.fillStyle = S.flash.color;
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
+    ctx.fillText(S.flash.txt, S.flash.x * TILE + TILE/2, S.flash.y * TILE - 8);
+    ctx.shadowBlur = 0; S.flash = null;
+  }
+  // weather: drifting snow on the changed pass, embers over the ford
+  if (S.phase === 'return' || S.region === 6 || S.region === 8 || S.region === 9) {
+    ctx.font = '13px "Courier New", monospace'; ctx.fillStyle = 'rgba(220,238,255,.75)';
+    const tnow = Date.now() / 90;
+    for (let i = 0; i < 42; i++) {
+      const sx = (i * 197 + tnow * (1 + (i % 3))) % cv.width;
+      const sy = (i * 131 + tnow * 2.2) % cv.height;
+      ctx.fillText('*', sx, sy);
+    }
+  } else if (S.region === 4 || S.region === 5) {
+    ctx.font = '12px "Courier New", monospace'; ctx.fillStyle = 'rgba(255,170,80,.8)';
+    const tnow = Date.now() / 110;
+    for (let i = 0; i < 26; i++) {
+      const sx = (i * 239 + Math.sin(tnow / 6 + i) * 14) % cv.width;
+      const sy = cv.height - ((i * 167 + tnow * 2.6) % cv.height);
+      ctx.fillText('·', sx, sy);
+    }
+  }
+  // vignette
+  const vg = ctx.createRadialGradient(410, 260, 240, 410, 260, 560);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.restore();
+  drawPanels();
+}
+function drawPanels() {
+  const meta = REGIONS[S.region], q = QUESTS[S.questKind];
+  document.getElementById('seedline').textContent =
+    'seed ' + S.seed + ' · turn ' + S.turn + ' · ' + S.kills + ' slain';
+  const banner = document.getElementById('phasebanner');
+  banner.textContent = S.phase === 'return' ? '▼ PASS CHANGED — home to ⌂ R1' : '▲ ASCENT';
+  banner.className = S.phase === 'return' ? 'return' : '';
+  banner.id = 'phasebanner';
+  document.getElementById('regiontag').textContent =
+    'Region ' + S.region + '/9 · ' + meta.name + (cur().changed ? ' · CHANGED ❄' : '');
+  document.querySelector('#questpanel h2').textContent =
+    '◆ THE QUEST (ONE PER SEED) · ' + ({relic:'Ω RELIC',curse:'† CURSE',beast:'B BEAST'})[S.questKind];
+  document.getElementById('questtext').textContent =
+    (S.objectiveDone ? '✓ ' : '◆ ') + q.title + (S.objectiveDone ? ' — now get home!' : '');
+  document.getElementById('cluetext').textContent = q.clue;
+  const goal = S.phase === 'return' ? REGIONS[1] : REGIONS[9];
+  const ddx = goal.gx - meta.gx, ddy = goal.gy - meta.gy;
+  const compass = (ddy < 0 ? 'N' : ddy > 0 ? 'S' : '') + (ddx > 0 ? 'E' : ddx < 0 ? 'W' : '');
+  document.getElementById('tracker').textContent = S.over ? '' :
+    '➤ ' + (S.phase === 'return' ? 'HOME ⌂ (1)' : 'Summit Vault (9)') +
+    (compass ? ' ' + compass + ' · ' + (Math.abs(ddx)+Math.abs(ddy)) + ' region(s)' : ' — here');
+  document.getElementById('hptext').textContent = '@ HP ' + Math.max(0,S.hp) + '/' + S.maxhp;
+  document.getElementById('sttext').textContent = 'STA ' + S.sta + '/' + S.maxsta;
+  document.getElementById('packtext').textContent = '%×' + S.rations + ' !×' + S.potions + ' $' + S.gold;
+  document.getElementById('hpfill').style.width = (100 * Math.max(0,S.hp) / S.maxhp) + '%';
+  document.getElementById('stfill').style.width = (100 * S.sta / S.maxsta) + '%';
+  document.getElementById('gearlist').innerHTML = Object.keys(GEAR).map(k => {
+    const g = GEAR[k], have = S.gear[k];
+    return '<div class="gear' + (have ? ' have' : '') + '">' + (have ? '✓ ' : '○ ') + g.glyph + ' ' + g.name +
+           '<small>' + g.opens + (have ? '' : ' — not found yet') + '</small></div>';
+  }).join('');
+  const threat = nearestThreat();
+  const it = document.getElementById('intenttext');
+  if (S.over) it.innerHTML = S.won ? '✓ Quest settled. The mountain lets you go.' : '✝ Death ends the run. Press R to climb again.';
+  else if (threat && threat.intent)
+    it.innerHTML = '<b style="color:#ff9d8a">' + FOES[threat.kind].glyph + ' ' + FOES[threat.kind].name +
+      ' (HP ' + threat.hp + ')</b> ' + threat.intent.text + '.';
+  else it.textContent = 'The pass is quiet here. Gear, caches and passages glow — walk into them.';
+  document.getElementById('minimap').innerHTML = [7,8,9,4,5,6,1,2,3].map(id => {
+    const r = REGIONS[id];
+    const cls = 'cell' + (S.visited.has(id) ? ' seen' : '') + (id === S.region ? ' here' : '') + (id === 9 ? ' goal' : '');
+    const mark = id === S.region ? '@ ' : id === 9 ? 'Ω ' : id === 1 ? '⌂ ' : '';
+    const short = r.name.replace('Trailhead ','').replace('The ','');
+    return '<div class="' + cls + '">' + mark + id + ' ' + short + '</div>';
+  }).join('');
+  document.getElementById('log').innerHTML =
+    S.log.slice(-4).map(l => '<div class="' + l.cls + '">› ' + l.msg + '</div>').join('');
+  if (S.over) showEnd();
+}
+function showEnd() {
+  const o = document.getElementById('overlay');
+  if (o.classList.contains('show')) return;
+  o.classList.add('show');
+  document.getElementById('endtitle').textContent = S.won ? 'THE MOUNTAIN LETS YOU GO' : 'THE MOUNTAIN KEEPS YOU';
+  document.getElementById('endstory').textContent = S.won
+    ? 'Quest settled — ' + QUESTS[S.questKind].title.toLowerCase() + ' — and home through a pass that changed behind you. The bells ring normal again.'
+    : 'Death ends the run in ' + REGIONS[S.region].name + ' (Region ' + S.region + '/9). The quest — ' +
+      QUESTS[S.questKind].title.toLowerCase() + ' — waits for the next @.';
+  const gearGot = Object.keys(GEAR).filter(k => S.gear[k]).length;
+  document.getElementById('stats').innerHTML =
+    'OUTCOME: ' + (S.won ? '✓ VICTORY — quest settled, home safe' : '✝ DEATH — run ended') + '<br>' +
+    'seed ' + S.seed + ' · quest: ' + QUESTS[S.questKind].title + '<br>' +
+    'turns ' + S.turn + ' · regions seen ' + S.visited.size + '/9 · foes slain ' + S.kills + '<br>' +
+    'gear found ' + gearGot + '/4 · gold $' + S.gold + ' · HP ' + Math.max(0,S.hp) + '/' + S.maxhp;
+}
+
+// ---------- tiny synth (no audio assets) ----------
+let audioCtx = null;
+function blip(freq, dur, type) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.12));
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (dur || 0.12));
+  } catch (e) { /* silent is fine */ }
+}
+// ---------- input: keyboard + mouse ----------
+const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], ArrowDown:[0,1], KeyS:[0,1],
+               ArrowLeft:[-1,0], KeyA:[-1,0], ArrowRight:[1,0], KeyD:[1,0],
+               KeyQ:[-1,-1], KeyE:[1,-1], KeyZ:[-1,1], KeyC:[1,1] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyR') { location.search = '?seed=' + (1000 + Math.floor(Math.random()*9000)); return; }
+  if (KEYS[e.code]) { e.preventDefault(); const [dx,dy] = KEYS[e.code]; tryMove(dx,dy); }
+  else if (e.code === 'Digit1') act('strike');
+  else if (e.code === 'Digit2') act('brace');
+  else if (e.code === 'Digit3') act('lure');
+  else if (e.code === 'Digit4') act('eat');
+  else if (e.code === 'Period' || e.code === 'Space') { e.preventDefault(); act('wait'); }
+});
+cv.addEventListener('mousemove', e => {
+  const r = cv.getBoundingClientRect();
+  const tx = Math.floor((e.clientX - r.left) / TILE), ty = Math.floor((e.clientY - r.top) / TILE);
+  const t = tileAt(tx, ty), foe = foeAt(tx, ty);
+  cv.title = foe ? FOES[foe.kind].glyph + ' ' + FOES[foe.kind].name + ' HP ' + foe.hp +
+      (foe.intent ? ' — ' + foe.intent.text : '')
+    : (tx === S.px && ty === S.py) ? '@ you — HP ' + S.hp + '/' + S.maxhp
+    : t + ' ' + ((GLYPH[t] || [])[1] || 'trail');
+});
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect();
+  const tx = Math.floor((e.clientX - r.left) / TILE), ty = Math.floor((e.clientY - r.top) / TILE);
+  const dx = Math.sign(tx - S.px), dy = Math.sign(ty - S.py);
+  if (dx || dy) tryMove(dx, dy);
+});
+document.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+document.getElementById('again').addEventListener('click', () => {
+  location.search = '?seed=' + (1000 + Math.floor(Math.random()*9000));
+});
+
+// ---------- boot + screenshot staging (real state, posed) ----------
+function stage(shot) {
+  // Poses use the game's own state so screenshots are honest renders:
+  // same generation, same rules, just a run advanced to that moment.
+  if (shot === 'play') {
+    S.region = 5; S.visited = new Set([1,2,3,4,5]);
+    S.gear.rope = true; S.gear.boots = true; S.px = 20; S.py = 13;
+    S.hp = 19; S.sta = 8; S.rations = 2; S.potions = 1; S.gold = 30; S.kills = 4; S.turn = 87;
+    const R = cur(); R.foes = [mkFoe('wolf', 24, 13), mkFoe('bandit', 20, 8), mkFoe('goat', 15, 16)];
+    say('Region 5/9 — The Saddle. Lava ~ behind you, crossed on ember boots ♨.', 'sys');
+    say('A wolf lines up its lunge down the red tiles. Your move, tactician.', 'bad');
+  } else if (shot === 'return') {
+    S.region = 5; S.visited = new Set([1,2,3,4,5,6,7,8,9]);
+    S.gear = { rope:true, boots:true, lantern:true, cloak:true };
+    S.px = 27; S.py = 13; S.hp = 15; S.sta = 7; S.rations = 1; S.potions = 1; S.gold = 75; S.kills = 11; S.turn = 214;
+    S.objectiveDone = true; S.phase = 'return'; changePass();
+    const R = cur(); R.foes = [mkFoe('wraith', 31, 10), mkFoe('wolf', 23, 13)];
+    say('THE PASS CHANGES BEHIND YOU — storm, rockfall, hungry things. Get home to ⌂ in Region 1!', 'bad');
+    say('Region 5/9 — The Saddle …changed. Snow, rockfall, new teeth.', 'sys');
+  } else if (shot === 'end') {
+    S.region = 1; S.visited = new Set([1,2,3,4,5,6,7,8,9]);
+    S.gear = { rope:true, boots:true, lantern:true, cloak:true };
+    S.px = 2; S.py = 13; S.hp = 12; S.sta = 6; S.rations = 1; S.potions = 0; S.gold = 90; S.kills = 14; S.turn = 261;
+    S.objectiveDone = true; S.phase = 'return'; changePass();
+    say('Home gate ⌂. The quest is settled and the mountain lets you go — this time.', 'good');
+    S.over = true; S.won = true;
+  }
+  refreshIntents();
+}
+newRun(SEED);
+if (SHOT) stage(SHOT);
+draw();
+setInterval(() => { if (!S.over) draw(); }, 420); // danger-tile pulse
+window.__game = { get S() { return S; }, tryMove, act, newRun };
+</script>
+</body>
+</html>
