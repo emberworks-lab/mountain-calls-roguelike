@@ -75,3 +75,27 @@ code (`?shot=start|play|return|end&seed=6`), never edited.
   320px thumbnail), 60/60 seeds solvable, full-route bot wins 6/6 seeds
   across all three quests, 12,000-turn soak zero errors, ~60 FPS
   software rendering after panel-redraw optimisation.
+
+## Round 7 — detail polish (2026-12-15, 03:17–03:38 UTC, 21 min)
+- Stitch UI prototype attempted first per Aaron's rule (project
+  15264202010377127912, two generate calls): both timed out in the MCP
+  client and list_screens stayed empty after repeated checks, so no
+  Stitch screen was produced this round; design followed the Gemini
+  round-6 direction instead. Reported honestly, not claimed.
+- Sound: full WebAudio synth set (hit noise+thud, kill sweep, hurt,
+  gear/heal/objective/win/lose arpeggios, stone clatter), M / button mute.
+- Juice: particle bursts (hit/kill/gear/shrine/objective/win), fading
+  footprints, intent "!" bobbing over threatening foes, low-HP pulsing
+  map frame, region/objective toast banners, seed-link copy on click.
+- New foe: storm raven r hops the diagonal and pecks; intent telegraphs
+  the diagonal line. Region landmarks (cairn gate, windmill, frozen
+  lake, summit flag, vault arch) + first-visit flavour lines; minimap
+  shows gear glyphs and changed-region snow.
+- End card: grade S/A/B/C + score + local best + achievement stars
+  (untouched / fully geared / pass reaper / swift ascent / every region).
+- Onboarding: first-steps line, contextual red-tile and low-HP hints.
+- Mobile: swipe + coarse-pointer d-pad, fit-to-window scaling (fixed a
+  blank-page bug found by screenshot at 390px; landscape verified).
+- Verified: screenshots viewed full-size + 320px thumbnail, 60/60 seeds
+  solvable, route bot wins 8/8 (all three quests), soak 20×600 actions
+  zero crashes, zero external requests, header overflow fixed.

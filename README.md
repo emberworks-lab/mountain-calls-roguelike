@@ -21,8 +21,15 @@ Wayside shrines † heal once per region and a broken bridge ╪ crosses
 the Saddle lava. Settle the quest and the pass changes behind you —
 blue-grey storm, heavier snow and rockfall, a shrinking light — for
 the walk home. Death
-ends the run and reports its outcome. No network requests, no external
-assets; original ASCII art and code.
+ends the run and reports its outcome with a grade (S/A/B/C) and score.
+Five foe kinds telegraph differently — wolf lunge, goat charge, bandit
+bolt, wraith drain, and the storm raven hopping the diagonal. Each
+region carries a landmark (cairn gate, windmill ruin, frozen lake,
+summit flag, vault arch). Sound is synthesized in WebAudio (hits,
+gear arpeggios, region bells; M mutes), particles and footprints mark
+the fight, region banners announce the climb, and touch gets swipe
+plus an on-screen d-pad with fit-to-window scaling. No network
+requests, no external assets; original ASCII art and code.
 
 ## Run it
 
@@ -33,7 +40,8 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 Controls: WASD / arrows (QEZC diagonals) move and bump-attack, click a
 tile to step toward it, 1 heavy strike, 2 brace, 3 throw a stone,
-4 eat/drink, `.` wait, R new seed.
+4 eat/drink, `.` wait, R new seed, M mute, swipe / d-pad on touch.
+Click the seed line to copy a link to the same mountain.
 
 ---
 
