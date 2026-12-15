@@ -27,9 +27,17 @@ bolt, wraith drain, and the storm raven hopping the diagonal. Each
 region carries a landmark (cairn gate, windmill ruin, frozen lake,
 summit flag, vault arch). Sound is synthesized in WebAudio (hits,
 gear arpeggios, region bells; M mutes), particles and footprints mark
-the fight, region banners announce the climb, and touch gets swipe
-plus an on-screen d-pad with fit-to-window scaling. No network
-requests, no external assets; original ASCII art and code.
+the fight, and touch gets swipe plus an on-screen d-pad with
+fit-to-window scaling. A title menu opens the game (seed and quest
+preview, shuffle, sound), a How-to-play page explains the red tiles
+and gear gates, Esc pauses with resume / restart / quit-to-menu, and
+region crossings fade through storm with the new region's name. The
+run auto-saves every turn to localStorage — quit any time and
+Continue from the menu, even after closing the tab; best score,
+climbs, wins, achievements and the mute setting persist too. The
+settlement card grades the run and offers a new seed, a same-seed
+retry, or the menu. No network requests, no external assets; original
+ASCII art and code.
 
 ## Run it
 
@@ -38,9 +46,10 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 # or just open game/index.html in a desktop browser
 ```
 
-Controls: WASD / arrows (QEZC diagonals) move and bump-attack, click a
-tile to step toward it, 1 heavy strike, 2 brace, 3 throw a stone,
-4 eat/drink, `.` wait, R new seed, M mute, swipe / d-pad on touch.
+Controls: Enter begins from the menu; WASD / arrows (QEZC diagonals)
+move and bump-attack, click a tile to step toward it, 1 heavy strike,
+2 brace, 3 throw a stone, 4 eat/drink, `.` wait, Esc/P pause, H help,
+R new seed, M mute, swipe / d-pad on touch.
 Click the seed line to copy a link to the same mountain.
 
 ---

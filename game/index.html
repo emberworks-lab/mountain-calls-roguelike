@@ -111,6 +111,64 @@
   @media (pointer: coarse) { #dpad { display: grid; } }
   #mutebtn { font-family: 'Courier New', monospace; font-size: 12px; white-space: nowrap; color: #a8c8a0; cursor: pointer;
     background: rgba(20,26,44,.8); border: 1px solid #54679a; border-radius: 6px; padding: 3px 10px; }
+  .hbtn { font-family: 'Courier New', monospace; font-size: 12px; white-space: nowrap; color: #a8c8a0; cursor: pointer;
+    background: rgba(20,26,44,.8); border: 1px solid #54679a; border-radius: 6px; padding: 3px 9px; }
+  .hbtn:hover, #mutebtn:hover { border-color: #e0a458; color: #ffe9b0; }
+  /* full-screen states: menu / help / pause share the end-card language */
+  .screen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5,7,13,.78); z-index: 7; }
+  .screen.show { display: flex; }
+  .scard { text-align: center; padding: 24px 40px 18px; border-radius: 16px;
+    background: linear-gradient(180deg, #232d4c, #121830); border: 2px solid #d8a03c;
+    box-shadow: 0 0 60px rgba(216,160,60,.35), 0 24px 60px rgba(0,0,0,.7); }
+  #menucard { width: 680px; }
+  #menucard .peak { font-family: 'Courier New', monospace; font-size: 15px; line-height: 1.15;
+    color: #9fd8e8; white-space: pre; text-shadow: 0 0 14px rgba(120,200,255,.5); }
+  #menucard h2 { font-size: 42px; letter-spacing: 2px; color: #f4d98c; margin: 2px 0 0;
+    text-shadow: 0 0 24px rgba(244,180,60,.45); }
+  #menucard .sub2 { font-size: 14px; letter-spacing: 4px; color: #9fb4d8; margin-bottom: 10px; }
+  #menuquest { font-size: 16.5px; line-height: 1.4; color: #ffe9b0; font-weight: bold; }
+  #menuclue { font-size: 13.5px; font-style: italic; color: #cfe3c2; margin: 2px 0 14px; }
+  .mbtns { display: flex; flex-direction: column; gap: 8px; width: 380px; margin: 0 auto; }
+  .mbtn { font-family: Georgia, serif; font-size: 17px; font-weight: bold; cursor: pointer;
+    color: #f2e7cf; background: rgba(20,26,44,.85); border: 1px solid #8a6238;
+    border-radius: 9px; padding: 9px 18px; }
+  .mbtn:hover, .mbtn:focus { background: rgba(52,68,110,.9); border-color: #ffb03a; outline: none; }
+  .mbtn.primary { color: #1a1408; background: linear-gradient(180deg, #ffe9b0, #e8b84a); border: 0;
+    box-shadow: 0 6px 20px rgba(232,184,74,.4); font-size: 19px; padding: 11px 18px; }
+  .mbtn small { display: block; font-size: 12px; font-weight: normal; color: #c9b294; }
+  .mbtn.primary small { color: #5a4510; }
+  #menumeta { font-family: 'Courier New', monospace; font-size: 13px; color: #bfe3b0; margin-top: 13px; }
+  #menuach { font-size: 12.5px; color: #ffd98a; margin-top: 3px; min-height: 16px; }
+  #pausecard { width: 520px; }
+  #pausecard h2, #helpcard h2 { font-size: 34px; letter-spacing: 3px; color: #f4d98c; margin-bottom: 4px; }
+  #pausesum { font-family: 'Courier New', monospace; font-size: 14px; color: #bfe3b0; margin-bottom: 14px; }
+  #helpcard { width: 820px; text-align: left; padding: 20px 34px 16px; }
+  #helpcard h2 { text-align: center; }
+  .helpgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: 14.5px; line-height: 1.42; color: #e8e2d0; }
+  .helpgrid h3 { font-size: 13px; letter-spacing: 2px; color: #9fb4d8; margin: 7px 0 2px; }
+  .helpgrid b { color: #ffe9b0; font-family: 'Courier New', monospace; font-size: 13.5px; }
+  .helpgrid .red { color: #ff9d8a; font-weight: bold; }
+  #helpback { display: block; margin: 14px auto 0; width: 300px; }
+  #endbtns { display: flex; gap: 10px; justify-content: center; }
+  .endbtn { font-family: Georgia, serif; font-size: 16px; font-weight: bold; cursor: pointer;
+    color: #f2e7cf; background: rgba(20,26,44,.85); border: 1px solid #8a6238;
+    border-radius: 9px; padding: 10px 22px; }
+  .endbtn:hover { border-color: #ffb03a; background: rgba(52,68,110,.9); }
+  /* region transition: a breath of storm between regions */
+  #fade { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0;
+    background: radial-gradient(600px 340px at 50% 45%, rgba(24,34,58,.88), rgba(5,7,13,.97));
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    transition: opacity .30s ease; }
+  #fade.show { opacity: 1; }
+  #fade .fname { font-size: 34px; font-weight: bold; letter-spacing: 3px; color: #ffe9b0;
+    text-shadow: 0 0 22px rgba(244,180,60,.55); transform: translateY(8px); transition: transform .30s ease; }
+  #fade.show .fname { transform: translateY(0); }
+  #fade .fsub { font-size: 15px; letter-spacing: 2px; color: #9fb4d8; }
+  @media (prefers-reduced-motion: reduce) {
+    #fade, #fade .fname, #toast { transition: none; }
+    #mapwrap.lowhp { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -119,6 +177,8 @@
     <h1>WHEN THE MOUNTAIN CALLS <span class="sub">· THE ASCII ROGUELIKE ·</span></h1>
     <div id="seedline">seed —</div>
     <div id="phasebanner">▲ ASCENT — find the way up</div>
+    <button class="hbtn" id="pausebtn" title="Pause (Esc)">❚❚ pause</button>
+    <button class="hbtn" id="helpbtn" title="How to play (H)">? help</button>
     <button id="mutebtn" title="Toggle sound (M)">♪ sound on</button>
   </header>
   <main>
@@ -131,6 +191,7 @@
         <span></span><button data-dx="0" data-dy="1">▼</button><span></span>
       </div>
       <div id="legend">@ you · ♣▲ cover · ~ lava · ^ cliff · ≋ blizzard · ╪ bridge · † shrine · ⌂ home · % ! $ supplies</div>
+      <div id="fade"><div class="fname"></div><div class="fsub"></div></div>
     </div>
     <aside>
       <section class="panel" id="questpanel">
@@ -168,7 +229,7 @@
     <section class="panel" id="log"></section>
     <section class="panel" id="help">
       <b>WASD/←↑↓→</b> move &amp; bump-attack · <b>click</b> step toward tile<br>
-      <b>1</b> strike <b>2</b> brace <b>3</b> stone <b>4</b> eat · <b>.</b> wait · <b>R</b> new seed · <b>M</b> mute · swipe / d-pad on touch<br>
+      <b>1</b> strike <b>2</b> brace <b>3</b> stone <b>4</b> eat · <b>.</b> wait · <b>Esc</b> pause · <b>H</b> help · <b>R</b>/<b>M</b> seed/mute<br>
       Red tiles = enemy intent next turn. Step out of the line, brace, or strike first.
       <div class="credits">Original ASCII art &amp; code — no external assets. Death ends the run.</div>
     </section>
@@ -178,8 +239,78 @@
     <h2 id="endtitle">THE MOUNTAIN KEEPS YOU</h2>
     <div class="story" id="endstory"></div>
     <div id="stats"></div>
-    <button id="again">Climb again (R) — new seed, new quest</button>
+    <div id="endbtns">
+      <button id="again">Climb again (R) — new seed</button>
+      <button class="endbtn" id="retry">Retry seed</button>
+      <button class="endbtn" id="endmenu">⌂ Menu</button>
+    </div>
     <div class="credits">When the Mountain Calls · original ASCII roguelike · art &amp; code made for this entry, no external assets</div>
+  </div></div>
+  <div class="screen" id="menu" role="dialog" aria-label="Main menu"><div class="scard" id="menucard">
+    <div class="peak">        /\
+       /  \      *
+   *  / /\ \        /\
+     / /  \ \  *   /  \
+    /_/____\_\____/____\</div>
+    <h2>WHEN THE MOUNTAIN CALLS</h2>
+    <div class="sub2">· THE ASCII ROGUELIKE ·</div>
+    <div id="menuquest">…</div>
+    <div id="menuclue">…</div>
+    <div class="mbtns">
+      <button class="mbtn primary" id="menustart">▶ Begin the climb<small>nine regions up, one quest, then home through a changed pass</small></button>
+      <button class="mbtn" id="menucontinue" style="display:none">↻ Continue the climb<small></small></button>
+      <button class="mbtn" id="menushuffle">↻ Shuffle seed<small>same seed = same quest, same mountain</small></button>
+      <button class="mbtn" id="menuhelp">? How to play</button>
+      <button class="mbtn" id="menusound">♪ Sound: on</button>
+    </div>
+    <div id="menumeta"></div>
+    <div id="menuach"></div>
+    <div class="credits">WASD / arrows move · 1–4 choices · Esc pause · H help · M mute · death ends the run</div>
+  </div></div>
+  <div class="screen" id="pause" role="dialog" aria-label="Paused"><div class="scard" id="pausecard">
+    <h2>❚❚ PAUSED</h2>
+    <div id="pausesum">…</div>
+    <div class="mbtns">
+      <button class="mbtn primary" id="pauseresume">▶ Resume (Esc)</button>
+      <button class="mbtn" id="pausehelp">? How to play</button>
+      <button class="mbtn" id="pauserestart">↺ Restart this seed</button>
+      <button class="mbtn" id="pausenew">↻ New seed, new quest (R)</button>
+      <button class="mbtn" id="pausesound">♪ Sound: on</button>
+      <button class="mbtn" id="pausemenu">⌂ Quit to menu<small>progress is saved — Continue picks it up</small></button>
+    </div>
+  </div></div>
+  <div class="screen" id="helpov" role="dialog" aria-label="How to play"><div class="scard" id="helpcard">
+    <h2>? HOW TO PLAY</h2>
+    <div class="helpgrid">
+      <div>
+        <h3>◆ THE QUEST</h3>
+        One seed, one quest — recover the Sun Relic Ω, break the Bell Curse †, or
+        drive out the Beast B — always in the Summit Vault (region 9, north-east).
+        The clue is true. Settle it, and <b>the pass changes behind you</b>:
+        storm, rockfall, fresh teeth. Get home to ⌂ in region 1. Death ends the run.
+        <h3>⚔ RED TILES = PAIN NEXT TURN</h3>
+        Every foe telegraphs its next move in <span class="red">red tiles</span>.
+        Step out of the line, or choose: <b>[1]</b> heavy strike (knockback into
+        lava ~ burns), <b>[2]</b> brace (halve the hit, counter, +stamina),
+        <b>[3]</b> throw a stone (lure beasts off your line),
+        <b>[4]</b> eat / drink. Each button prices itself against the board.
+      </div>
+      <div>
+        <h3>⚒ GEAR OPENS THE WAY</h3>
+        <b>§ Rope &amp; pitons</b> climb cliffs ^ · <b>♨ Ember boots</b> cross lava ~ ·
+        <b>☼ Sun lantern</b> lights the dark shrine · <b>❄ Frost cloak</b> walks the
+        blizzard wall ≋. Gates wear their gear's colour; red means you need it.
+        Shrines † heal once per region, the broken bridge ╪ crosses free once,
+        cover ♣▲ halves shots and lunges.
+        <h3>⌨ KEYS &amp; TOUCH</h3>
+        <b>WASD / arrows</b> move &amp; bump-attack (<b>QEZC</b> diagonals) ·
+        <b>click</b> a tile to step toward it · <b>.</b> wait · <b>Esc/P</b> pause ·
+        <b>H</b> this page · <b>R</b> new seed · <b>M</b> mute.
+        Swipe or the on-screen d-pad on touch. Progress auto-saves every turn —
+        quit to the menu and Continue later.
+      </div>
+    </div>
+    <button class="mbtn primary" id="helpback">← Back (Esc)</button>
   </div></div>
 </div>
 <script>
@@ -233,7 +364,38 @@ const FOES = {
   raven:  { glyph:'r', name:'storm raven', hp:5,  dmg:2, color:'#9fd8e8', kind:'hop' },
 };
 // ---------- state ----------
-let S = null;
+// UI is the screen state machine: menu → playing ⇄ paused, help over
+// either, over at the settlement card. Input only reaches the run while
+// UI==='playing', so pause/menu/help truly freeze the mountain.
+let S = null, UI = 'menu', MENU_SEED = SEED, helpReturn = 'menu', endRecorded = false;
+// ---------- persistence: best score, meta (runs/wins/achievements/mute),
+// and a full auto-save of the run in progress for Continue ----------
+const SAVE_KEY = 'mountain-calls-save-v1', META_KEY = 'mountain-calls-meta-v1';
+let META = { runs: 0, wins: 0, ach: [], muted: false };
+function loadMeta() {
+  try { const m = JSON.parse(localStorage.getItem(META_KEY) || 'null');
+    if (m && typeof m === 'object' && !Array.isArray(m)) {
+      META.runs = Number.isFinite(m.runs) ? m.runs : 0;
+      META.wins = Number.isFinite(m.wins) ? m.wins : 0;
+      META.ach = Array.isArray(m.ach) ? m.ach.filter(a => typeof a === 'string') : [];
+      META.muted = !!m.muted;
+    } } catch (e) { /* private mode / corrupt: defaults stand */ }
+}
+function saveMeta() { if (SHOT) return;
+  try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { /* private mode */ } }
+function saveGame() {
+  if (SHOT || !S || S.over) return;
+  try {
+    const snap = Object.assign({}, S, { v: 1, visited: [...S.visited],
+      particles: [], floaters: [], slashes: [], trail: [], flash: null, shake: 0 });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
+  } catch (e) { /* private mode / quota: the climb goes on unsaved */ }
+}
+function loadSave() {
+  try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    return (d && d.v === 1 && d.regions && !d.over) ? d : null; } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
 function newRun(seed) {
   const questKind = ['relic','curse','beast'][Math.abs(seed) % 3];
   S = {
@@ -435,7 +597,7 @@ function passable(x, y, forFoe) {
   return true;
 }
 function tryMove(dx, dy) {
-  if (S.over) return;
+  if (S.over || UI !== 'playing') return;
   const nx = S.px + dx, ny = S.py + dy;
   const foe = foeAt(nx, ny);
   if (foe) { hitFoe(foe, 4 + Math.floor(Math.random()*3), 'You slash the ' + FOES[foe.kind].name); endTurn(); return; }
@@ -479,6 +641,17 @@ function pickup(it) {
   else if (it.kind === 'relic') completeObjective('You lift the Sun Relic Ω. It is warm as a held hand.');
   else if (it.kind === 'shrine') completeObjective('You ring the summit bell backwards. The curse † un-knots and falls silent.');
 }
+let fadeTimer = null;
+function regionFade(main, sub) {
+  //区域转场:地图上盖一层风雪淡入淡出,大字报区域名;不挡输入
+  if (SHOT) return;
+  const f = document.getElementById('fade');
+  f.querySelector('.fname').textContent = main;
+  f.querySelector('.fsub').textContent = sub || '';
+  f.classList.add('show');
+  clearTimeout(fadeTimer);
+  fadeTimer = setTimeout(() => f.classList.remove('show'), 680);
+}
 function travel(dir, to) {
   const firstVisit = !S.visited.has(to);
   S.region = to; S.visited.add(to);
@@ -489,7 +662,8 @@ function travel(dir, to) {
   if (dir === 'W') { S.px = W - 2; S.py = 13; }
   const R = REGIONS[to];
   say('Region ' + to + '/9 — ' + R.name + (cur().changed ? ' …changed. Snow, rockfall, new teeth.' : '.'), 'sys');
-  if (!SHOT) toast('REGION ' + to + '/9 · ' + R.name.toUpperCase(), cur().changed ? 'changed — snow, rockfall, new teeth' : QUESTS[S.questKind].title);
+  regionFade('REGION ' + to + '/9 · ' + R.name.toUpperCase(),
+    cur().changed ? '❄ changed — snow, rockfall, new teeth' : QUESTS[S.questKind].title);
   sfx('travel');
   const FLAVOR = { 2:'Stone steps worn by a thousand boots. A cairn gate ⛩ marks the old road.',
     3:'The wind hollow hums through a ruined windmill ⌘. Stones fly true here.',
@@ -507,7 +681,7 @@ function completeObjective(msg) {
   S.objectiveDone = true; S.phase = 'return';
   say(msg, 'good');
   say('THE PASS CHANGES BEHIND YOU — storm, rockfall, hungry things. Get home to ⌂ in Region 1!', 'bad');
-  if (!SHOT) toast('▼ THE PASS CHANGES', 'storm · rockfall · hungry things — get home to ⌂');
+  regionFade('▼ THE PASS CHANGES', 'storm · rockfall · hungry things — get home to ⌂');
   sfx('objective'); burst(S.px, S.py, '#ffe94a', 26);
   changePass();
 }
@@ -576,7 +750,7 @@ function hurt(dmg, why) {
   if (S.hp <= 0) loseRun();
 }
 function act(kind) {
-  if (S.over) return;
+  if (S.over || UI !== 'playing') return;
   if (kind === 'strike') {
     const t = nearestThreat() || cur().foes.filter(f=>f.hp>0).sort((a,b)=>(Math.abs(a.x-S.px)+Math.abs(a.y-S.py))-(Math.abs(b.x-S.px)+Math.abs(b.y-S.py)))[0];
     if (!t || Math.abs(t.x-S.px)+Math.abs(t.y-S.py) > 1) { say('Heavy strike needs a foe beside you — move into it to slash, or close the distance.', ''); draw(); return; }
@@ -629,6 +803,7 @@ function endTurn() {
   }
   if (S.hp <= 9 && !S.hints.lowhp) { S.hints.lowhp = 1;
     say('▶ HP low — eat/drink [4], pray at a shrine †, or fall back. Death ends the run.', 'bad'); }
+  saveGame(); // auto-save every turn: quit any time, Continue resumes here
   draw();
 }
 function foePhase() {
@@ -681,13 +856,13 @@ function stepToward(f, tx, ty) {
   }
 }
 function winRun() {
-  S.over = true; S.won = true; sfx('win'); burst(S.px, S.py, '#7fe08a', 34);
+  S.over = true; S.won = true; UI = 'over'; clearSave(); sfx('win'); burst(S.px, S.py, '#7fe08a', 34);
   say('Home gate ⌂. The quest is settled and the mountain lets you go — this time.', 'good');
   draw();
 }
 function loseRun() {
   if (S.over) return;
-  S.over = true; S.won = false; S.hp = 0; sfx('lose');
+  S.over = true; S.won = false; S.hp = 0; UI = 'over'; clearSave(); sfx('lose');
   say('Death ends the run in ' + REGIONS[S.region].name + '.', 'bad');
 }
 
@@ -924,7 +1099,7 @@ function drawPanels() {
   document.getElementById('seedline').textContent =
     'seed ' + S.seed + ' · turn ' + S.turn + ' · ' + S.kills + ' slain';
   const banner = document.getElementById('phasebanner');
-  banner.textContent = S.phase === 'return' ? '▼ PASS CHANGED — home ⌂' : '▲ ASCENT';
+  banner.textContent = S.phase === 'return' ? '▼ PASS CHANGED' : '▲ ASCENT';
   banner.className = S.phase === 'return' ? 'return' : '';
   banner.id = 'phasebanner';
   document.getElementById('regiontag').textContent =
@@ -995,6 +1170,16 @@ function showEnd() {
     best = +localStorage.getItem('mountain-calls-best') || 0;
     if (score > best) { best = score; localStorage.setItem('mountain-calls-best', String(best)); }
   } catch (e) { /* private mode: no best score, no problem */ }
+  const ach = [S.won && S.dmgTaken === 0 ? 'UNTOUCHED' : '', gearGot === 4 ? 'FULLY GEARED' : '',
+    S.kills >= 15 ? 'PASS REAPER' : '', S.won && S.turn <= 420 ? 'SWIFT ASCENT' : '',
+    S.visited.size === 9 ? 'EVERY REGION' : ''].filter(Boolean);
+  if (!endRecorded && !SHOT) { // settle once: wins + achievements persist across runs
+    endRecorded = true;
+    if (S.won) META.wins++;
+    for (const a of ach) if (!META.ach.includes(a)) META.ach.push(a);
+    saveMeta(); clearSave();
+  }
+  document.getElementById('retry').textContent = '↺ Retry seed ' + S.seed;
   document.getElementById('stats').innerHTML =
     '<span style="font-size:21px;color:#ffe9b0">GRADE ' + grade + '</span> · score ' + score +
     (best > score ? ' · best ' + best : ' · ★ new best!') + '<br>' +
@@ -1002,9 +1187,7 @@ function showEnd() {
     'seed ' + S.seed + ' · quest: ' + QUESTS[S.questKind].title + '<br>' +
     'turns ' + S.turn + ' · regions seen ' + S.visited.size + '/9 · foes slain ' + S.kills + '<br>' +
     'gear found ' + gearGot + '/4 · gold $' + S.gold + ' · HP ' + Math.max(0,S.hp) + '/' + S.maxhp + ' · damage taken ' + S.dmgTaken +
-    '<br>' + [S.won && S.dmgTaken === 0 ? '★ UNTOUCHED' : '', gearGot === 4 ? '★ FULLY GEARED' : '',
-      S.kills >= 15 ? '★ PASS REAPER' : '', S.won && S.turn <= 420 ? '★ SWIFT ASCENT' : '',
-      S.visited.size === 9 ? '★ EVERY REGION' : ''].filter(Boolean).join(' · ');
+    (ach.length ? '<br>' + ach.map(a => '★ ' + a).join(' · ') : '');
 }
 
 // ---------- tiny synth (no audio assets, all WebAudio) ----------
@@ -1050,17 +1233,137 @@ function sfx(kind) {
   else if (kind === 'stone') { blip(880, 0.07, 'square', 0.03, 0, 440); noiseBurst(0.05, 0.03, 0.16); }
   else if (kind === 'eat') { blip(440, 0.14, 'sine', 0.04, 0, 660); }
 }
-function toggleMute() {
-  muted = !muted;
+function syncSound() {
   document.getElementById('mutebtn').textContent = muted ? '♪ sound off' : '♪ sound on';
+  for (const id of ['menusound', 'pausesound'])
+    document.getElementById(id).textContent = muted ? '♪ Sound: off (M)' : '♪ Sound: on (M)';
+}
+function toggleMute() {
+  muted = !muted; META.muted = muted; saveMeta(); syncSound();
+  if (!muted) blip(659, 0.15, 'sine', 0.04);
+}
+
+// ---------- screens: menu / pause / help / settlement flow ----------
+function hideScreens() {
+  for (const id of ['menu', 'pause', 'helpov'])
+    document.getElementById(id).classList.remove('show');
+  document.getElementById('overlay').classList.remove('show');
+}
+function refreshMenu() {
+  const q = QUESTS[['relic','curse','beast'][Math.abs(MENU_SEED) % 3]];
+  document.getElementById('menuquest').textContent =
+    'Seed ' + MENU_SEED + ' · ' + q.title;
+  document.getElementById('menuclue').textContent = q.clue;
+  document.querySelector('#menustart small').textContent =
+    'fresh climb on seed ' + MENU_SEED + ' — nine regions up, then home through a changed pass';
+  const sv = loadSave(), cont = document.getElementById('menucontinue');
+  if (sv) {
+    cont.style.display = '';
+    cont.querySelector('small').textContent =
+      'seed ' + sv.seed + ' · region ' + sv.region + '/9 ' + REGIONS[sv.region].name +
+      ' · turn ' + sv.turn + ' · HP ' + Math.max(0, sv.hp) + '/' + sv.maxhp +
+      (sv.phase === 'return' ? ' · ▼ heading home' : ' · ▲ ascending') + ' · press C';
+  } else cont.style.display = 'none';
+  let best = 0;
+  try { best = +localStorage.getItem('mountain-calls-best') || 0; } catch (e) { /* ignore */ }
+  document.getElementById('menumeta').textContent =
+    (best ? 'best score ' + best + ' · ' : '') + META.runs + ' climb(s) · ' + META.wins + ' home safe';
+  document.getElementById('menuach').textContent = META.ach.length
+    ? META.ach.map(a => '★ ' + a).join(' · ')
+    : 'achievements await: ★ UNTOUCHED · FULLY GEARED · PASS REAPER · SWIFT ASCENT · EVERY REGION';
+  syncSound();
+}
+function showMenu() {
+  if (UI === 'playing' && S && !S.over) saveGame(); // quitting mid-run keeps Continue alive
+  hideScreens(); UI = 'menu'; MENU_SEED = S ? S.seed : MENU_SEED;
+  refreshMenu();
+  document.getElementById('menu').classList.add('show');
+  draw();
+}
+function startRun(seed) {
+  MENU_SEED = seed; endRecorded = false; counterArmed = false;
+  hideScreens(); UI = 'playing';
+  newRun(seed);
+  if (!SHOT) { META.runs++; saveMeta(); saveGame(); }
+  draw();
+  regionFade('REGION 1/9 · TRAILHEAD PINES', QUESTS[S.questKind].title);
+  sfx('travel');
+}
+function continueRun() {
+  const sv = loadSave(); if (!sv) return false;
+  S = sv; S.visited = new Set(sv.visited); S.particles = []; S.floaters = [];
+  S.slashes = []; S.trail = []; S.flash = null; S.shake = 0;
+  MENU_SEED = S.seed; endRecorded = false; counterArmed = false;
+  hideScreens(); UI = 'playing';
+  say('▶ The climb resumes — region ' + S.region + '/9, turn ' + S.turn + '.', 'sys');
+  refreshIntents(); draw();
+  regionFade('REGION ' + S.region + '/9 · ' + REGIONS[S.region].name.toUpperCase(),
+    S.phase === 'return' ? '▼ the pass changed — get home ⌂' : QUESTS[S.questKind].title);
+  return true;
+}
+function shuffleSeed() {
+  MENU_SEED = 1000 + Math.floor(Math.random() * 9000);
+  newRun(MENU_SEED); // preview the shuffled mountain behind the menu; any save is untouched
+  refreshMenu(); draw();
+}
+function togglePause(force) {
+  if (UI === 'playing' || force === true) {
+    if (UI !== 'playing') return;
+    saveGame(); UI = 'paused';
+    document.getElementById('pausesum').textContent =
+      'seed ' + S.seed + ' · ' + QUESTS[S.questKind].title + ' · region ' + S.region + '/9 ' +
+      REGIONS[S.region].name + ' · turn ' + S.turn + ' · HP ' + Math.max(0, S.hp) + '/' + S.maxhp;
+    syncSound();
+    document.getElementById('pause').classList.add('show');
+  } else if (UI === 'paused') {
+    document.getElementById('pause').classList.remove('show');
+    UI = 'playing'; draw();
+  }
+}
+function openHelp() {
+  if (UI === 'help') return;
+  helpReturn = UI; UI = 'help';
+  document.getElementById('helpov').classList.add('show');
+}
+function closeHelp() {
+  document.getElementById('helpov').classList.remove('show');
+  UI = helpReturn === 'help' ? 'playing' : helpReturn;
+  if (UI === 'menu') refreshMenu();
 }
 // ---------- input: keyboard + mouse ----------
 const KEYS = { ArrowUp:[0,-1], KeyW:[0,-1], ArrowDown:[0,1], KeyS:[0,1],
                ArrowLeft:[-1,0], KeyA:[-1,0], ArrowRight:[1,0], KeyD:[1,0],
                KeyQ:[-1,-1], KeyE:[1,-1], KeyZ:[-1,1], KeyC:[1,1] };
 addEventListener('keydown', e => {
+  // a focused button owns Enter/Space (native click) — don't also fire the
+  // screen shortcut, or Space on Shuffle would start AND shuffle
+  if ((e.code === 'Enter' || e.code === 'Space') && e.target && e.target.tagName === 'BUTTON') return;
   if (e.code === 'KeyM') { toggleMute(); return; }
-  if (e.code === 'KeyR') { location.search = '?seed=' + (1000 + Math.floor(Math.random()*9000)); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (UI === 'help') closeHelp();
+    else if (UI === 'playing' || UI === 'paused') togglePause();
+    return;
+  }
+  if (e.code === 'KeyH' || e.code === 'Slash') {
+    if (UI === 'help') closeHelp(); else if (UI !== 'over') openHelp();
+    return;
+  }
+  if (UI === 'menu') {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startRun(MENU_SEED); }
+    else if (e.code === 'KeyR') shuffleSeed();
+    else if (e.code === 'KeyC') continueRun();
+    return;
+  }
+  if (UI === 'paused') {
+    if (e.code === 'KeyR') startRun(1000 + Math.floor(Math.random() * 9000));
+    return;
+  }
+  if (UI === 'over') {
+    if (e.code === 'KeyR' || e.code === 'Enter') startRun(1000 + Math.floor(Math.random() * 9000));
+    return;
+  }
+  if (UI !== 'playing') return;
+  if (e.code === 'KeyR') { startRun(1000 + Math.floor(Math.random() * 9000)); return; }
   if (KEYS[e.code]) { e.preventDefault(); const [dx,dy] = KEYS[e.code]; tryMove(dx,dy); }
   else if (e.code === 'Digit1') act('strike');
   else if (e.code === 'Digit2') act('brace');
@@ -1107,20 +1410,43 @@ cv.addEventListener('touchend', e => {
 }, { passive: true });
 function fitApp() {
   const app = document.getElementById('app');
-  const k = Math.min(1, innerWidth / 1280, innerHeight / 720);
+  // clientWidth, not innerWidth: embedded/emulated viewports can report a
+  // window size wider than the visible page, which left phones unscaled.
+  const vw = document.documentElement.clientWidth || innerWidth;
+  const vh = document.documentElement.clientHeight || innerHeight;
+  const k = Math.min(1, vw / 1280, vh / 720);
   if (k < 1) {
     app.style.position = 'absolute';
-    app.style.left = '50%'; app.style.top = '0'; app.style.margin = '0';
-    app.style.transformOrigin = 'top center';
-    app.style.transform = 'translateX(-50%) scale(' + k + ')';
+    app.style.left = '50%'; app.style.top = '50%'; app.style.margin = '0';
+    app.style.transformOrigin = 'center center';
+    app.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
   } else {
-    app.style.position = ''; app.style.left = ''; app.style.transform = '';
+    app.style.position = ''; app.style.left = ''; app.style.top = ''; app.style.transform = '';
   }
 }
-addEventListener('resize', fitApp); fitApp();
-document.getElementById('again').addEventListener('click', () => {
-  location.search = '?seed=' + (1000 + Math.floor(Math.random()*9000));
-});
+addEventListener('resize', fitApp);
+addEventListener('orientationchange', () => setTimeout(fitApp, 60));
+fitApp(); setTimeout(fitApp, 300);
+document.getElementById('again').addEventListener('click', () =>
+  startRun(1000 + Math.floor(Math.random() * 9000)));
+document.getElementById('retry').addEventListener('click', () => startRun(S.seed));
+document.getElementById('endmenu').addEventListener('click', showMenu);
+document.getElementById('menustart').addEventListener('click', () => startRun(MENU_SEED));
+document.getElementById('menucontinue').addEventListener('click', continueRun);
+document.getElementById('menushuffle').addEventListener('click', shuffleSeed);
+document.getElementById('menuhelp').addEventListener('click', openHelp);
+document.getElementById('menusound').addEventListener('click', toggleMute);
+document.getElementById('pausebtn').addEventListener('click', () => togglePause());
+document.getElementById('helpbtn').addEventListener('click', () => { if (UI !== 'over') openHelp(); });
+document.getElementById('pauseresume').addEventListener('click', () => togglePause());
+document.getElementById('pausehelp').addEventListener('click', openHelp);
+document.getElementById('pauserestart').addEventListener('click', () => startRun(S.seed));
+document.getElementById('pausenew').addEventListener('click', () =>
+  startRun(1000 + Math.floor(Math.random() * 9000)));
+document.getElementById('pausesound').addEventListener('click', toggleMute);
+document.getElementById('pausemenu').addEventListener('click', showMenu);
+document.getElementById('helpback').addEventListener('click', closeHelp);
+addEventListener('beforeunload', () => { if (UI === 'playing') saveGame(); });
 
 // ---------- boot + screenshot staging (real state, posed) ----------
 function stage(shot) {
@@ -1154,11 +1480,23 @@ function stage(shot) {
   }
   refreshIntents();
 }
-newRun(SEED);
-if (SHOT) stage(SHOT);
+loadMeta(); muted = !!META.muted;
+newRun(SEED); MENU_SEED = SEED;
+if (SHOT) {
+  stage(SHOT);
+  if (SHOT === 'start') { UI = 'menu'; refreshMenu();
+    document.getElementById('menu').classList.add('show'); }
+  else UI = 'playing';
+} else {
+  UI = 'menu'; refreshMenu();
+  document.getElementById('menu').classList.add('show');
+}
+syncSound();
 draw();
 setInterval(() => { if (!S.over) draw(true); }, 110); // danger pulse + juice, panels on turn change only
-window.__game = { get S() { return S; }, tryMove, act, newRun };
+window.__game = { get S() { return S; }, get UI() { return UI; }, get META() { return META; },
+  tryMove, act, newRun, startRun, continueRun, showMenu, togglePause, openHelp, closeHelp,
+  saveGame, loadSave, shuffleSeed };
 </script>
 </body>
 </html>

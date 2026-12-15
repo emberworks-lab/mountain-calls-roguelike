@@ -99,3 +99,45 @@ code (`?shot=start|play|return|end&seed=6`), never edited.
 - Verified: screenshots viewed full-size + 320px thumbnail, 60/60 seeds
   solvable, route bot wins 8/8 (all three quests), soak 20×600 actions
   zero crashes, zero external requests, header overflow fixed.
+
+## Round 8 — completeness pass (2026-12-15, 07:03–07:24 UTC, 21 min)
+- Aaron's rule: every game checked for menu / how-to / transitions /
+  pause / restart / settlement / sound / back-to-menu / saved progress.
+  Audit found: no main menu, no pause, no back-to-menu, help only a
+  footer line, region change only a toast, restart only "new seed" via
+  page reload, persistence only best score. Settlement card and mute
+  existed and were kept.
+- Added a screen state machine (menu → playing ⇄ paused, help over
+  either, settlement): title menu with ASCII peak, seed/quest/clue
+  preview, Begin / Continue / Shuffle seed / How to play / Sound, plus
+  best score, climbs, wins and achievements; a two-column How-to-play
+  page (quest, red tiles, gear gates, keys/touch); Esc/P pause with
+  resume, help, restart-this-seed, new seed, sound, quit-to-menu;
+  header pause/help buttons; settlement gains Retry-seed and Menu
+  buttons; R restarts in-page instead of reloading.
+- Region transitions: storm fade over the map with the region name in
+  large type (also on "THE PASS CHANGES" and on Continue), input never
+  blocked, prefers-reduced-motion respected.
+- Persistence: the run auto-saves to localStorage every turn (full
+  state, versioned, corrupt/old saves ignored); Continue resumes the
+  exact region/turn/HP even after closing the tab; best score, climbs,
+  wins, achievements and mute persist; save cleared on win/death.
+- Screenshot fixes found by looking: header overflowed in the return
+  phase once pause/help buttons landed (banner shortened), the menu
+  shot showed a stale best score from a reused browser profile (fresh
+  profile per shoot), dice glyph ⚄ rendered as tofu (replaced), and
+  portrait phones did not scale because fitApp trusted innerWidth
+  over clientWidth (fixed, centred; landscape and portrait verified).
+- Verified in headless Chromium with real CDP mouse/keyboard: 25/25
+  flow checks (menu freezes input, help round-trips from menu/pause/
+  game, pause freezes turns, transition fade on crossing to region 2,
+  quit→Continue exact restore, Continue after reload, restart same
+  seed, R new seed, mute persists), 800-step UI fuzz always recoverable
+  to playing, corrupt-storage recovery, route bot wins 8/8 seeds
+  across all three quests with win/death settlement and meta recorded,
+  60/60 seeds solvable (20/20/20 quests), soak 20×600 actions zero
+  errors, 60 FPS, zero console errors, zero non-file requests.
+- Four screenshots regenerated at 1280×720 (94348 / 154164 / 154800 /
+  116054 bytes, all < 262144), each viewed full-size and at 320px
+  thumbnail: menu, encounter, changed pass, settlement. main.ts run
+  twice: dossier.json byte-identical (783668 bytes).
