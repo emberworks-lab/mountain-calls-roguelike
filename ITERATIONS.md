@@ -61,7 +61,7 @@ code (`?shot=start|play|return|end&seed=6`), never edited.
   zero non-file network requests; keyboard/mouse smoke passed.
 - Local git commit (no push).
 
-## Round 6 — Gemini-directed polish (2026-12-15, from 01:56 UTC)
+## Round 6 — Gemini-directed polish (2026-12-15, 01:56–02:17 UTC, 21 min)
 - Gemini (Neon, strongest available, via cloud browser) reviewed the four
   screenshots. Applied: cover density down (checker/trail dots/pines
   fainter, teal pines), encounter panel deep blue-grey with red/gold
@@ -73,5 +73,5 @@ code (`?shot=start|play|return|end&seed=6`), never edited.
   landmarks (wayside shrine † heal once/region, broken bridge ╪).
 - Verified by screenshot each pass (1280×720, viewed full-size and at
   320px thumbnail), 60/60 seeds solvable, full-route bot wins 6/6 seeds
-  across all three quests, 12,000-turn soak zero errors, ~56 FPS
+  across all three quests, 12,000-turn soak zero errors, ~60 FPS
   software rendering after panel-redraw optimisation.
