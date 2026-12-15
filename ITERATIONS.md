@@ -60,3 +60,18 @@ code (`?shot=start|play|return|end&seed=6`), never edited.
   including navigation, 61 FPS rAF probe, zero console errors/exceptions,
   zero non-file network requests; keyboard/mouse smoke passed.
 - Local git commit (no push).
+
+## Round 6 — Gemini-directed polish (2026-12-15, from 01:56 UTC)
+- Gemini (Neon, strongest available, via cloud browser) reviewed the four
+  screenshots. Applied: cover density down (checker/trail dots/pines
+  fainter, teal pines), encounter panel deep blue-grey with red/gold
+  danger border, dynamic choice pricing (strike knockback-into-lava +5,
+  brace incoming→taken, lure beast count, eat heal numbers), gear gates
+  in gear colours with red missing-gear warning and open highlight,
+  return storm blue-grey wash + heavier vignette/snow/rockfall + smaller
+  light, slash arcs + floating damage numbers, FOV falloff, ASCII
+  landmarks (wayside shrine † heal once/region, broken bridge ╪).
+- Verified by screenshot each pass (1280×720, viewed full-size and at
+  320px thumbnail), 60/60 seeds solvable, full-route bot wins 6/6 seeds
+  across all three quests, 12,000-turn soak zero errors, ~56 FPS
+  software rendering after panel-redraw optimisation.

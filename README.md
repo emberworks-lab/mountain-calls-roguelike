@@ -13,8 +13,14 @@ rope & pitons climb cliffs, ember boots cross lava, a sun lantern lights
 the dark shrine, a frost cloak walks the blizzard wall. Every foe
 telegraphs its next move in red tiles, so an ordinary encounter is a real
 choice: step out of the line, brace and trade, strike first, or throw a
-stone and lure the beast away. Settle the quest and the pass changes
-behind you — snow, rockfall, fresh wolves — for the walk home. Death
+stone and lure the beast away; every choice button prices itself against
+the current board (knockback into lava +5, incoming 2 → take 1 braced,
+beasts a stone will pull). Gear gates wear their gear's colour — red
+warning when the needed gear is missing, highlighted open once found.
+Wayside shrines † heal once per region and a broken bridge ╪ crosses
+the Saddle lava. Settle the quest and the pass changes behind you —
+blue-grey storm, heavier snow and rockfall, a shrinking light — for
+the walk home. Death
 ends the run and reports its outcome. No network requests, no external
 assets; original ASCII art and code.
 

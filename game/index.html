@@ -47,17 +47,21 @@
   #hpfill { background: linear-gradient(90deg, #c93a3a, #f0764a); }
   #stfill { background: linear-gradient(90deg, #2e9e6b, #7fd08a); }
   #gearlist { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 12.5px; }
-  .gear { font-family: 'Courier New', monospace; color: #5d6b8c; white-space: nowrap; }
+  .gear { font-family: 'Courier New', monospace; color: #8a94ad; white-space: nowrap; border-left: 3px solid var(--gc,#54679a); padding-left: 6px; border-radius: 3px; }
+  .gear.missing-gate { color: #ff9d8a; background: rgba(200,50,40,.14); }
+  .gear.have { background: rgba(255,215,110,.08); outline: 1px solid var(--gc,#d8a03c); }
   .gear.have { color: #ffe9b0; text-shadow: 0 0 8px rgba(255,200,80,.5); }
   .gear small { display: block; font-family: Georgia, serif; font-size: 10px; line-height:1.15; color: #93a5c9; }
   .gear.have small { color: #b9c9a8; }
-  #encounter { border-color: #a86a3a; background: linear-gradient(180deg, rgba(74,44,26,.94), rgba(40,26,20,.95)); }
-  #encounter h2 { color: #f0b27a; }
+  #encounter { border-color: #54679a; background: linear-gradient(180deg, rgba(34,44,68,.96), rgba(18,24,42,.97)); transition: border-color .2s, box-shadow .2s; }
+  #encounter.danger { border-color: #e0483a; box-shadow: 0 0 0 2px rgba(224,72,58,.35), 0 0 22px rgba(224,72,58,.35); }
+  #encounter.danger h2 { color: #ffb03a; }
+  #encounter h2 { color: #9fb4d8; }
   #intenttext { font-size: 14px; line-height: 1.25; color: #ffd9ae; min-height: 35px; }
   #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
   .choice { font-family: Georgia, serif; font-size: 12.5px; text-align: left; cursor: pointer;
     color: #f2e7cf; background: rgba(20,16,12,.65); border: 1px solid #8a6238; border-radius: 7px; padding: 3px 8px; }
-  .choice:hover { background: rgba(110,66,26,.75); border-color: #e0a458; }
+  .choice:hover { background: rgba(52,68,110,.85); border-color: #e0a458; }
   .choice b { color: #ffc46b; font-family: 'Courier New', monospace; }
   .choice small { display: block; color: #c9b294; font-size: 10.5px; line-height:1.15; }
   #minimap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
@@ -101,7 +105,7 @@
     <div id="mapwrap">
       <canvas id="map" width="820" height="520"></canvas>
       <div id="regiontag">Region 1/9</div>
-      <div id="legend">@ you · ♣▲ cover · ~ lava · ^ cliff · ≋ blizzard · ↔↕ passage · ⌂ home · % ration ! potion $ gold</div>
+      <div id="legend">@ you · ♣▲ cover · ~ lava · ^ cliff · ≋ blizzard · ╪ broken bridge · † shrine · ⌂ home · % ! $ supplies</div>
     </div>
     <aside>
       <section class="panel" id="questpanel">
@@ -181,10 +185,10 @@ const REGIONS = [
   { id:9, name:'Summit Vault',    gx:2, gy:0, theme:'summit',tint:'#2a2130' },
 ];
 const GEAR = {
-  rope:    { glyph:'§', name:'Rope & pitons', opens:'climbs cliff walls ^' },
-  boots:   { glyph:'♨', name:'Ember boots',   opens:'cross lava ~ unburned' },
-  lantern: { glyph:'☼', name:'Sun lantern',   opens:'lights the dark shrine' },
-  cloak:   { glyph:'❄', name:'Frost cloak',   opens:'walks the blizzard wall' },
+  rope:    { glyph:'§', name:'Rope & pitons', opens:'climbs cliff walls ^', color:'#e8c86a', gate:'^' },
+  boots:   { glyph:'♨', name:'Ember boots',   opens:'cross lava ~ unburned', color:'#ff8a4a', gate:'~' },
+  lantern: { glyph:'☼', name:'Sun lantern',   opens:'lights the dark shrine', color:'#ffe94a', gate:'♪' },
+  cloak:   { glyph:'❄', name:'Frost cloak',   opens:'walks the blizzard wall', color:'#7ad8ff', gate:'≋' },
 };
 const QUESTS = {
   relic: { title:'Recover the Sun Relic Ω', verb:'Take the relic from the Summit Vault, then get home.',
@@ -210,7 +214,7 @@ function newRun(seed) {
     region: 1, px: 3, py: 13, hp: 30, maxhp: 30, sta: 10, maxsta: 10,
     rations: 3, potions: 2, gold: 0, kills: 0, braced: false, fed: 0,
     gear: { rope:false, boots:false, lantern:false, cloak:false },
-    visited: new Set([1]), regions: {}, log: [], shake: 0, flash: null,
+    visited: new Set([1]), regions: {}, log: [], shake: 0, flash: null, floaters: [], slashes: [],
     objectiveDone: false, startedAt: Date.now(),
   };
   for (let id = 1; id <= 9; id++) S.regions[id] = genRegion(id);
@@ -242,9 +246,9 @@ function genRegion(id) {
     if (x === 0 || y === 0 || x === W - 1 || y === H - 1) t = '#';
     else {
       const r = rng();
-      if (theme === 'pine' && r < 0.13) t = '♣';
+      if (theme === 'pine' && r < 0.085) t = '♣';
       else if (r < 0.065) t = '▲';
-      else if (r < 0.115) t = '♣';
+      else if (r < 0.10) t = '♣';
       else if (r < 0.145) t = ',';
       else if (r < 0.155) t = '✦';
       else if (theme === 'frost' && r < 0.20) t = '*';
@@ -267,7 +271,8 @@ function genRegion(id) {
   carve(grid, 2, 13, 20, 13); carve(grid, 20, 13, 38, 13);
   // themed gates & features: gear opens the way, pushing through costs blood
   const items = [], foes = [];
-  if (id === 1) { grid[13][1] = '⌂'; }                       // home gate
+  if (id === 1) { grid[13][1] = '⌂'; grid[10][14] = '†'; grid[10][15] = '═'; grid[10][13] = '═'; } // home + wayside shrine
+    if (id === 7) { grid[8][20] = '†'; grid[8][19] = '═'; grid[8][21] = '═'; grid[7][20] = '♪'; } // bell altar
   if (id === 2) items.push({ x: 8, y: 6, kind: 'gear', gear: 'rope' });
   if (id === 3) items.push({ x: 32, y: 6, kind: 'gear', gear: 'boots' });
   if (id === 5) items.push({ x: 20, y: 5, kind: 'gear', gear: 'lantern' });
@@ -275,7 +280,7 @@ function genRegion(id) {
   if (id === 4 || id === 5) {                                 // lava river, boots or burn
     const lx = id === 4 ? 26 : 30;
     for (let y = 2; y < H - 2; y++) if (y !== 13) grid[y][lx] = '~';
-    grid[13][lx] = '~';
+    grid[13][lx] = id === 5 ? '╪' : '~'; // broken bridge: one free crossing, boots for the rest
   }
   if (id === 6 || id === 8) {                                 // cliff wall, rope climbs ^
     const cx = id === 6 ? 14 : 26;
@@ -305,7 +310,7 @@ function genRegion(id) {
     const p = freeTile(grid, rng, items, foes);
     if (p) foes.push(mkFoe(pool[Math.floor(rng() * pool.length)], p[0], p[1]));
   }
-  return { id, grid, exits, items, foes, changed: false };
+  return { id, grid, exits, items, foes, changed: false, shrineUsed: false };
 }
 function carve(grid, x0, y0, x1, y1) {
   // corridors never punch through gear gates (~ lava, ^ cliff, ≋ blizzard)
@@ -396,7 +401,7 @@ function tryMove(dx, dy) {
   if (!passable(nx, ny, false)) { say('Blocked by ' + t + ' — go around, or use the ground as cover.', ''); draw(); return; }
   S.px = nx; S.py = ny; blip(220 + Math.random() * 40, 0.05, 'triangle');
   onEnterTile(t);
-  if (!S.over) endTurn();
+  if (!S.over) endTurn(); else draw(); // hazard death still shows the outcome card
 }
 function onEnterTile(t) {
   const R = cur();
@@ -404,6 +409,10 @@ function onEnterTile(t) {
   if (t === '≋' && !S.gear.cloak) hurt(2, 'The blizzard wall ≋ flays you. A frost cloak ❄ would walk it calmly.');
   if (t === '^') say('Rope & pitons § bite the cliff ^ — gear opens the way.', 'good');
   if (t === '✦') say('Lore stone ✦: “' + QUESTS[S.questKind].clue.replace('True clue: ','') + '” The clue is true.', 'sys');
+  if (t === '†' && !R.shrineUsed) { R.shrineUsed = true; const healed = Math.min(6, S.maxhp - S.hp); S.hp += healed;
+    S.floaters.push({ x: S.px, y: S.py, txt: '+' + healed, color: '#7fe08a', t0: Date.now() });
+    say('Wayside shrine † — you pray, and the bell-wind knits you back together (+' + healed + ' HP, once per region).', 'good'); }
+  if (t === '╪') say('The broken bridge ╪ creaks over the lava — one free crossing; ember boots ♨ own the rest of the river.', 'sys');
   if (t === '⌂' && S.phase === 'return') return winRun();
   if (t === '⌂') say('Home gate ⌂. Not yet — the quest is up the pass, north-east.', 'sys');
   const idx = R.items.findIndex(i => i.x === S.px && i.y === S.py);
@@ -448,11 +457,11 @@ function changePass() {
   for (let id = 1; id <= 9; id++) {
     const R = S.regions[id], rng = mulberry32(S.seed * 31 + id * 977);
     R.changed = true;
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 78; i++) {
       const x = 1 + Math.floor(rng() * (W - 2)), y = 1 + Math.floor(rng() * (H - 2));
       if (R.grid[y][x] === '.' || R.grid[y][x] === ',') R.grid[y][x] = '*';
     }
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 13; i++) {
       const x = 3 + Math.floor(rng() * (W - 6)), y = 3 + Math.floor(rng() * (H - 6));
       if (R.grid[y][x] === '.' && Math.abs(x-20)+Math.abs(y-13) > 3) R.grid[y][x] = '▲';
     }
@@ -468,6 +477,8 @@ function hitFoe(foe, dmg, verb) {
     foe.enraged = true;
     say('THE BEAST ENRAGES — its lunge hits harder now. Brace, lure, or finish it!', 'bad');
   } S.flash = { x: foe.x, y: foe.y, txt: '-' + dmg, color: '#ffd98a' };
+  S.floaters.push({ x: foe.x, y: foe.y, txt: '-' + dmg, color: '#ffd98a', t0: Date.now() });
+  S.slashes.push({ x: foe.x, y: foe.y, t0: Date.now() });
   if (foe.hp <= 0) {
     S.kills++;
     say(verb + ' for ' + dmg + ' — the ' + FOES[foe.kind].name + ' falls. (' + S.kills + ' slain)', 'good');
@@ -487,6 +498,7 @@ function hurt(dmg, why) {
   if (nearCover() && /bolt|lunge|charge/.test(why)) { dmg = Math.ceil(dmg/2); why += ' (cover ♣▲ halves it)'; }
   if (S.braced) { dmg = Math.ceil(dmg / 2); why += ' (braced: halved)'; }
   S.hp -= dmg; S.shake = 6; S.flash = { x: S.px, y: S.py, txt: '-' + dmg, color: '#ff9d8a' };
+  S.floaters.push({ x: S.px, y: S.py, txt: '-' + dmg, color: '#ff9d8a', t0: Date.now() });
   say(why + ' HP ' + Math.max(0, S.hp) + '/' + S.maxhp + '.', 'bad');
   if (counterArmed && S.hp > 0) {
     counterArmed = false;
@@ -600,7 +612,7 @@ function loseRun() {
 // ---------- rendering: ASCII with light ----------
 const cv = document.getElementById('map'), ctx = cv.getContext('2d');
 const GLYPH = {
-  '#':['#93a7cf','mountain wall'], '▲':['#aebbd8','rock — cover'], '♣':['#63c977','pine — cover'],
+  '#':['#93a7cf','mountain wall'], '▲':['#aebbd8','rock — cover'], '♣':['#2fae8f','pine — cover'], '†':['#ffe9b0','shrine altar'], '═':['#c8b8ff','altar stone'], '╪':['#e8c86a','broken bridge'],
   '.':['#8fa3c8','trail'], ',':['#8aa86a','moss'], '*':['#cfe4ff','snow'],
   '~':['#ffd94a','lava — ember boots'], '^':['#d8c28a','cliff — rope climbs'],
   '≋':['#a8d8ff','blizzard — frost cloak'], '↕':['#ffe9b0','passage'], '↔':['#ffe9b0','passage'],
@@ -609,10 +621,10 @@ const GLYPH = {
 function lightRadius() {
   let r = S.gear.lantern ? 15 : 10;
   if (S.region >= 7 && !S.gear.lantern) r = 6.5;
-  if (S.phase === 'return') r -= 1.5;
+  if (S.phase === 'return') r -= 2.6;
   return r;
 }
-function draw() {
+function draw(onlyMap) {
   const R = cur(), meta = REGIONS[S.region];
   const danger = dangerTiles(), lr = lightRadius();
   ctx.fillStyle = S.phase === 'return' ? '#101a2c' : meta.tint;
@@ -625,19 +637,29 @@ function draw() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const t = R.grid[y][x];
     const d = Math.hypot(x - S.px, (y - S.py) * 1.15);
-    const lit = Math.max(0.52, Math.min(1, 1.3 - d / lr));
+    const lit = Math.max(S.phase==='return'?0.30:0.40, Math.min(1, 1.3 - d / lr));
     const px = x * TILE + TILE / 2, py = y * TILE + TILE / 2 + 1;
     if (danger.has(x + ',' + y)) {
       ctx.fillStyle = 'rgba(220,50,40,' + (0.30 + 0.12 * Math.sin(Date.now() / 180)) + ')';
       ctx.fillRect(x * TILE + 1, y * TILE + 1, TILE - 2, TILE - 2);
     }
-    if ((x + y) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.028)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    if ((x + y) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,.012)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
     if (t === '~') { ctx.fillStyle = 'rgba(190,60,10,.55)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
     if (t === '↕' || t === '↔' || t === '⌂') { ctx.fillStyle = 'rgba(255,215,110,.28)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
     if (t === '≋') { ctx.fillStyle = 'rgba(140,200,255,.18)'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); }
+    // gear gates:专属色;有装备=可通行高亮,缺装备=红色警示
+    const gateGear = t==='~'?'boots':t==='^'?'rope':t==='≋'?'cloak':null;
+    if (gateGear) {
+      ctx.strokeStyle = S.gear[gateGear] ? GEAR[gateGear].color + '55' : 'rgba(255,70,55,.55)';
+      ctx.lineWidth = S.gear[gateGear] ? 1 : 1.8;
+      ctx.strokeRect(x*TILE+2.5, y*TILE+2.5, TILE-5, TILE-5); ctx.lineWidth = 1;
+      if (!S.gear[gateGear]) { ctx.fillStyle='rgba(220,40,30,.16)'; ctx.fillRect(x*TILE,y*TILE,TILE,TILE); }
+    }
+    if (t==='╪'||t==='†') { ctx.fillStyle='rgba(255,215,110,.22)'; ctx.fillRect(x*TILE,y*TILE,TILE,TILE); }
     const g = GLYPH[t] || GLYPH['.'];
-    ctx.globalAlpha = lit;
-    ctx.fillStyle = g[0];
+    ctx.globalAlpha = t==='.' ? lit*0.5 : lit;
+    ctx.font = t==='.' ? '11px "Courier New", monospace' : (t==='†'||t==='╪') ? 'bold 21px "Courier New", monospace' : 'bold 18px "Courier New", monospace';
+    ctx.fillStyle = (t==='~'||t==='^'||t==='≋') ? GEAR[t==='~'?'boots':t==='^'?'rope':'cloak'].color : g[0];
     if (t === '#' || t === '▲') { ctx.shadowColor = 'rgba(120,150,220,.5)'; ctx.shadowBlur = 3; }
     else ctx.shadowBlur = 0;
     ctx.fillText(t === '.' ? '·' : t, px, py);
@@ -728,12 +750,55 @@ function draw() {
       ctx.fillText('·', sx, sy);
     }
   }
-  // vignette
-  const vg = ctx.createRadialGradient(410, 260, 240, 410, 260, 560);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.42)');
+  // return storm filter: blue-grey wash so the changed pass reads at a glance
+  if (S.phase === 'return') { ctx.fillStyle = 'rgba(52,86,140,.20)'; ctx.fillRect(0,0,cv.width,cv.height); }
+  // juice: slash arcs + floating damage numbers
+  const nowMs = Date.now();
+  S.slashes = S.slashes.filter(sl => nowMs - sl.t0 < 650);
+  for (const sl of S.slashes) {
+    const a = 1 - (nowMs - sl.t0) / 650, cxp = sl.x*TILE+TILE/2, cyp = sl.y*TILE+TILE/2;
+    ctx.strokeStyle = 'rgba(255,240,190,' + (0.9*a) + ')'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cxp, cyp, 15, -2.4 + (1-a)*1.8, -0.6 + (1-a)*1.8); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  S.floaters = S.floaters.filter(fl => nowMs - fl.t0 < 1100);
+  ctx.font = 'bold 17px "Courier New", monospace';
+  for (const fl of S.floaters) {
+    const a = 1 - (nowMs - fl.t0) / 1100;
+    ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = fl.color;
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
+    ctx.fillText(fl.txt, fl.x*TILE+TILE/2, fl.y*TILE - 6 - (1-a)*22);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+  // vignette (heavier on the return:视野缩小)
+  const vg = ctx.createRadialGradient(410, 260, S.phase==='return'?170:240, 410, 260, 560);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, S.phase==='return'?'rgba(4,8,20,.62)':'rgba(0,0,0,.42)');
   ctx.fillStyle = vg; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.restore();
-  drawPanels();
+  if (!onlyMap) drawPanels();
+}
+function updateChoices(threat) {
+  // 真抉择:每个选项标当前环境下的真实代价/收益
+  const btn = a => document.querySelector('.choice[data-act="' + a + '"]');
+  const adj = cur().foes.filter(f => f.hp > 0 && Math.abs(f.x-S.px)+Math.abs(f.y-S.py) === 1)
+    .sort((a,b) => a.hp - b.hp)[0];
+  let strikeSmall = 'needs a foe beside you · 2 stamina';
+  if (adj) {
+    const kx = adj.x + Math.sign(adj.x - S.px), ky = adj.y + Math.sign(adj.y - S.py), kt = tileAt(kx, ky);
+    const bonus = kt === '~' ? ' → shove into LAVA ~ +5 burn!' : kt === '≋' ? ' → shove into BLIZZARD ≋ +3 freeze!' : ' + knockback off its line';
+    strikeSmall = FOES[adj.kind].name + ' HP ' + adj.hp + ' · 7–10 dmg' + bonus + ' · −2 STA';
+  }
+  btn('strike').innerHTML = '<b>[1] Heavy strike</b><small>' + strikeSmall + '</small>';
+  const incoming = threat && threat.intent && threat.intent.tiles.length ? FOES[threat.kind].dmg + (threat.enraged ? 2 : 0) : 0;
+  btn('brace').innerHTML = '<b>[2] Brace</b><small>' + (incoming
+    ? 'incoming ' + incoming + ' → take ' + Math.ceil(incoming/2) + ' · counter 3 if adjacent · +3 STA'
+    : 'halve next hit · counter adjacent foe · +3 STA') + '</small>';
+  const beasts = cur().foes.filter(f => f.hp > 0 && ['wolf','goat','beast'].includes(f.kind)).length;
+  btn('lure').innerHTML = '<b>[3] Throw a stone</b><small>' + (beasts
+    ? 'pull ' + beasts + ' beast(s) off your line for 3 turns · −1 STA'
+    : 'no beasts here to lure · −1 STA') + '</small>';
+  btn('eat').innerHTML = '<b>[4] Eat / drink</b><small>' + (S.hp <= S.maxhp - 8 && S.potions > 0
+    ? 'potion ! +' + Math.min(9, S.maxhp - S.hp) + ' HP now (' + S.potions + ' left)'
+    : S.rations > 0 ? 'ration % +1 HP ×6 turns (' + S.rations + ' left)' : 'pack empty — find % / !') + '</small>';
 }
 function drawPanels() {
   const meta = REGIONS[S.region], q = QUESTS[S.questKind];
@@ -761,10 +826,12 @@ function drawPanels() {
   document.getElementById('packtext').textContent = '%×' + S.rations + ' !×' + S.potions + ' $' + S.gold;
   document.getElementById('hpfill').style.width = (100 * Math.max(0,S.hp) / S.maxhp) + '%';
   document.getElementById('stfill').style.width = (100 * S.sta / S.maxsta) + '%';
+  const gateHere = t => cur().grid.some(row => row.includes(t));
   document.getElementById('gearlist').innerHTML = Object.keys(GEAR).map(k => {
-    const g = GEAR[k], have = S.gear[k];
-    return '<div class="gear' + (have ? ' have' : '') + '">' + (have ? '✓ ' : '○ ') + g.glyph + ' ' + g.name +
-           '<small>' + g.opens + (have ? '' : ' — not found yet') + '</small></div>';
+    const g = GEAR[k], have = S.gear[k], warn = !have && gateHere(g.gate);
+    return '<div class="gear' + (have ? ' have' : warn ? ' missing-gate' : '') + '" style="--gc:' + g.color + '">' +
+           (have ? '✓ ' : warn ? '⚠ ' : '○ ') + '<span style="color:' + g.color + '">' + g.glyph + '</span> ' + g.name +
+           '<small>' + g.opens + (have ? ' — open ✓' : warn ? ' — NEEDED HERE!' : ' — not found yet') + '</small></div>';
   }).join('');
   const threat = nearestThreat();
   const it = document.getElementById('intenttext');
@@ -773,6 +840,8 @@ function drawPanels() {
     it.innerHTML = '<b style="color:#ff9d8a">' + FOES[threat.kind].glyph + ' ' + FOES[threat.kind].name +
       ' (HP ' + threat.hp + ')</b> ' + threat.intent.text + '.';
   else it.textContent = 'The pass is quiet here. Gear, caches and passages glow — walk into them.';
+  updateChoices(threat);
+  document.getElementById('encounter').className = 'panel' + (threat && threat.intent && threat.intent.tiles.length ? ' danger' : '');
   document.getElementById('minimap').innerHTML = [7,8,9,4,5,6,1,2,3].map(id => {
     const r = REGIONS[id];
     const cls = 'cell' + (S.visited.has(id) ? ' seen' : '') + (id === S.region ? ' here' : '') + (id === 9 ? ' goal' : '');
@@ -848,15 +917,17 @@ document.getElementById('again').addEventListener('click', () => {
 
 // ---------- boot + screenshot staging (real state, posed) ----------
 function stage(shot) {
+  if (shot === 'start') { S.px = 11; S.py = 13; }
   // Poses use the game's own state so screenshots are honest renders:
   // same generation, same rules, just a run advanced to that moment.
   if (shot === 'play') {
     S.region = 5; S.visited = new Set([1,2,3,4,5]);
     S.gear.rope = true; S.gear.boots = true; S.px = 20; S.py = 13;
     S.hp = 19; S.sta = 8; S.rations = 2; S.potions = 1; S.gold = 30; S.kills = 4; S.turn = 87;
-    const R = cur(); R.foes = [mkFoe('wolf', 24, 13), mkFoe('bandit', 20, 8), mkFoe('goat', 15, 16)];
+    const R = cur(); R.foes = [mkFoe('wolf', 24, 13), mkFoe('bandit', 16, 9), mkFoe('goat', 20, 12)];
     say('Region 5/9 — The Saddle. Lava ~ behind you, crossed on ember boots ♨.', 'sys');
     say('A wolf lines up its lunge down the red tiles. Your move, tactician.', 'bad');
+    S.floaters.push({x:24,y:13,txt:'-6',color:'#ffd98a',t0:Date.now()}); S.slashes.push({x:24,y:13,t0:Date.now()});
   } else if (shot === 'return') {
     S.region = 5; S.visited = new Set([1,2,3,4,5,6,7,8,9]);
     S.gear = { rope:true, boots:true, lantern:true, cloak:true };
@@ -865,6 +936,7 @@ function stage(shot) {
     const R = cur(); R.foes = [mkFoe('wraith', 31, 10), mkFoe('wolf', 23, 13)];
     say('THE PASS CHANGES BEHIND YOU — storm, rockfall, hungry things. Get home to ⌂ in Region 1!', 'bad');
     say('Region 5/9 — The Saddle …changed. Snow, rockfall, new teeth.', 'sys');
+    S.floaters.push({x:27,y:13,txt:'-2',color:'#ff9d8a',t0:Date.now()});
   } else if (shot === 'end') {
     S.region = 1; S.visited = new Set([1,2,3,4,5,6,7,8,9]);
     S.gear = { rope:true, boots:true, lantern:true, cloak:true };
@@ -878,7 +950,7 @@ function stage(shot) {
 newRun(SEED);
 if (SHOT) stage(SHOT);
 draw();
-setInterval(() => { if (!S.over) draw(); }, 420); // danger-tile pulse
+setInterval(() => { if (!S.over) draw(true); }, 110); // danger pulse + juice, panels on turn change only
 window.__game = { get S() { return S; }, tryMove, act, newRun };
 </script>
 </body>
